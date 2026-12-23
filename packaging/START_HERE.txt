@@ -1,0 +1,33 @@
+WeAnalyse 2.0 - Windows x64 便携版
+==================================
+
+启动
+----
+1. 完整解压本 ZIP，不要只解压 EXE。
+2. 双击 WeAnalyse.exe。默认会在用户目录 WeAnalyse 下工作，并选择一个空闲本地端口打开工作台。
+3. 请保持命令行窗口打开；关闭该窗口会停止本地工作台。
+4. 如果需要固定地址 http://127.0.0.1:8765 ，在命令行执行：
+   WeAnalyse.exe ui
+   端口被占用时可执行：
+   WeAnalyse.exe ui --port 0
+
+命令行
+------
+WeAnalyse.exe --help
+WeAnalyse.exe demo
+WeAnalyse.exe inspect "D:\path\to\export.zip" --json
+WeAnalyse.exe report "D:\path\to\export.zip" --from 2025-01-01 --to 2025-12-31 --open
+WeAnalyse.exe doctor
+
+微信 4.x 直读
+-------------
+- 仅支持本人已登录的 Windows 微信 4.x；微信升级后第三方读取组件可能需要更新。
+- 也可直接导入 ZIP / JSON / CSV / SQLite / WIF，不依赖微信客户端。
+- 读取组件需要访问本机微信数据库密钥；WeAnalyse 不上传聊天、不包含遥测。
+
+隐私与分发
+----------
+- 所有分析均在本机完成。报告 HTML 内含聚合统计、联系人/群名和热词，公开分享前请检查；需要时启用匿名化。
+- 不要分发自己的 outputs、聊天导出、微信数据库或真实报告。
+- 本包未做代码签名。Windows SmartScreen 可能提示未知发布者；请只使用你信任的发布渠道并核对 SHA-256。
+- LICENSE、licenses、THIRD_PARTY_NOTICES.txt 包含本项目及第三方许可信息。

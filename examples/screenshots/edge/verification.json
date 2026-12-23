@@ -1,0 +1,78 @@
+{
+  "empty": {
+    "reportErrors": [],
+    "charts": 0,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "highlightsHidden": true,
+    "words": 0,
+    "calendarDays": 0,
+    "bodyText": 1705,
+    "chartLabels": [
+      "0条",
+      "0条",
+      "0条"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "externalRequests": [],
+    "ok": true
+  },
+  "single": {
+    "reportErrors": [],
+    "charts": 5,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "highlightsHidden": false,
+    "words": 2,
+    "calendarDays": 1,
+    "bodyText": 3388,
+    "chartLabels": [
+      "380条",
+      "194条",
+      "186条"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "externalRequests": [],
+    "ok": true
+  },
+  "multiyear": {
+    "reportErrors": [],
+    "charts": 5,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "highlightsHidden": false,
+    "words": 48,
+    "calendarDays": 1830,
+    "bodyText": 7182,
+    "chartLabels": [
+      "24,318条",
+      "11,206条",
+      "13,112条"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "externalRequests": [],
+    "ok": true
+  },
+  "large": {
+    "reportErrors": [],
+    "charts": 5,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "highlightsHidden": false,
+    "words": 48,
+    "calendarDays": 365,
+    "bodyText": 5883,
+    "chartLabels": [
+      "237,549条",
+      "109,465条",
+      "128,084条"
+    ],
+    "pageErrors": [],
+    "consoleErrors": [],
+    "externalRequests": [],
+    "ok": true
+  }
+}

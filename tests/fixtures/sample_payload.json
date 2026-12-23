@@ -1,0 +1,3816 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "title": "我的微信 2025 年度报告",
+    "generator": "WeAnalyse 2.0.0",
+    "generated_at": "2026-01-03T09:30:00+08:00",
+    "timezone": "Asia/Shanghai",
+    "source": {
+      "format": "legacy-ios",
+      "label": "iOS 旧版备份 · MM.sqlite",
+      "note": "2025 年全年 · 合成演示数据，不含真实聊天内容"
+    },
+    "period": {
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "days": 365,
+      "active_days": 312,
+      "label": "2025 年"
+    },
+    "anonymized": false,
+    "privacy": "本报告完全在本地生成：你的聊天记录不会被上传，报告也不会发起任何网络请求。这份 HTML 文件本身包含聊天统计，请妥善保管，不要公开分享。"
+  },
+  "summary": {
+    "total_messages": 24318,
+    "sent": 11206,
+    "received": 13112,
+    "unknown_direction": 0,
+    "sent_ratio": 0.4608,
+    "system_messages": 642,
+    "all_messages": 24960,
+    "active_days": 312,
+    "days": 365,
+    "active_days_ratio": 0.8548,
+    "conversations": 26,
+    "friends": 18,
+    "groups": 6,
+    "official": 2,
+    "avg_per_day": 66.6247,
+    "avg_per_active_day": 77.9423,
+    "text_messages": 15802,
+    "avg_text_length": 12.6,
+    "total_text_chars": 199105,
+    "media_messages": 8516,
+    "media_ratio": 0.3502,
+    "late_night_messages": 1708,
+    "late_night_ratio": 0.0702,
+    "busiest_hour": 22,
+    "busiest_weekday": 1,
+    "busiest_weekday_label": "周二",
+    "peak_day": {
+      "date": "2025-05-20",
+      "count": 380
+    },
+    "longest_streak": {
+      "start": "2025-03-01",
+      "end": "2025-03-21",
+      "days": 21
+    }
+  },
+  "highlights": [
+    {
+      "id": "peak-day",
+      "kicker": "消息最多的一天",
+      "title": "5 月 20 日",
+      "value": "380 条",
+      "body": "是全年日均 66.6 条的 5.7 倍，比消息量排名第二的 12 月 31 日多 60 条。",
+      "tone": "coral"
+    },
+    {
+      "id": "golden-hour",
+      "kicker": "消息最多的一小时",
+      "title": "22:00 – 23:00",
+      "value": "2,700 条",
+      "body": "占全年消息的 11.1%，为全天消息量最高的一小时；比 21 点多 720 条。",
+      "tone": "gold"
+    },
+    {
+      "id": "top-contact",
+      "kicker": "最常聊天的人",
+      "title": "林夏",
+      "value": "4,286 条",
+      "body": "占全部消息的 17.6%，平均每天 11.7 条，是唯一超过 4,000 条的对话。",
+      "tone": "jade"
+    },
+    {
+      "id": "longest-streak",
+      "kicker": "最长连续聊天",
+      "title": "21 天",
+      "value": "3 月 1 日 – 3 月 21 日",
+      "body": "从 3 月 1 日到 3 月 21 日，每天都留下了消息；这是全年最长的一段连续记录。",
+      "tone": "ink"
+    },
+    {
+      "id": "top-word",
+      "kicker": "年度热词",
+      "title": "「哈哈」",
+      "value": "1,864 次",
+      "body": "在 62,150 个有效词里，每 33 个词就有一个「哈哈」；稳居年度词频榜首。",
+      "tone": "sky"
+    },
+    {
+      "id": "top-emoji",
+      "kicker": "最常用的表情",
+      "title": "[捂脸]",
+      "value": "486 次",
+      "body": "平均每天 1.3 次；在文字消息的方括号表情里出现最多。",
+      "tone": "coral"
+    }
+  ],
+  "time": {
+    "daily": [
+      {
+        "date": "2025-01-01",
+        "total": 210,
+        "sent": 103,
+        "received": 107
+      },
+      {
+        "date": "2025-01-02",
+        "total": 53,
+        "sent": 25,
+        "received": 28
+      },
+      {
+        "date": "2025-01-03",
+        "total": 77,
+        "sent": 37,
+        "received": 40
+      },
+      {
+        "date": "2025-01-04",
+        "total": 60,
+        "sent": 26,
+        "received": 34
+      },
+      {
+        "date": "2025-01-05",
+        "total": 42,
+        "sent": 18,
+        "received": 24
+      },
+      {
+        "date": "2025-01-06",
+        "total": 72,
+        "sent": 30,
+        "received": 42
+      },
+      {
+        "date": "2025-01-07",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-01-08",
+        "total": 60,
+        "sent": 26,
+        "received": 34
+      },
+      {
+        "date": "2025-01-09",
+        "total": 53,
+        "sent": 27,
+        "received": 26
+      },
+      {
+        "date": "2025-01-10",
+        "total": 60,
+        "sent": 30,
+        "received": 30
+      },
+      {
+        "date": "2025-01-11",
+        "total": 52,
+        "sent": 26,
+        "received": 26
+      },
+      {
+        "date": "2025-01-12",
+        "total": 62,
+        "sent": 28,
+        "received": 34
+      },
+      {
+        "date": "2025-01-13",
+        "total": 63,
+        "sent": 27,
+        "received": 36
+      },
+      {
+        "date": "2025-01-14",
+        "total": 65,
+        "sent": 32,
+        "received": 33
+      },
+      {
+        "date": "2025-01-15",
+        "total": 64,
+        "sent": 32,
+        "received": 32
+      },
+      {
+        "date": "2025-01-16",
+        "total": 53,
+        "sent": 25,
+        "received": 28
+      },
+      {
+        "date": "2025-01-17",
+        "total": 81,
+        "sent": 40,
+        "received": 41
+      },
+      {
+        "date": "2025-01-18",
+        "total": 81,
+        "sent": 36,
+        "received": 45
+      },
+      {
+        "date": "2025-01-19",
+        "total": 63,
+        "sent": 29,
+        "received": 34
+      },
+      {
+        "date": "2025-01-20",
+        "total": 55,
+        "sent": 23,
+        "received": 32
+      },
+      {
+        "date": "2025-01-21",
+        "total": 67,
+        "sent": 29,
+        "received": 38
+      },
+      {
+        "date": "2025-01-22",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-01-23",
+        "total": 59,
+        "sent": 25,
+        "received": 34
+      },
+      {
+        "date": "2025-01-24",
+        "total": 54,
+        "sent": 27,
+        "received": 27
+      },
+      {
+        "date": "2025-01-25",
+        "total": 80,
+        "sent": 36,
+        "received": 44
+      },
+      {
+        "date": "2025-01-26",
+        "total": 68,
+        "sent": 30,
+        "received": 38
+      },
+      {
+        "date": "2025-01-27",
+        "total": 79,
+        "sent": 33,
+        "received": 46
+      },
+      {
+        "date": "2025-01-28",
+        "total": 48,
+        "sent": 21,
+        "received": 27
+      },
+      {
+        "date": "2025-01-29",
+        "total": 51,
+        "sent": 25,
+        "received": 26
+      },
+      {
+        "date": "2025-01-30",
+        "total": 65,
+        "sent": 30,
+        "received": 35
+      },
+      {
+        "date": "2025-01-31",
+        "total": 61,
+        "sent": 28,
+        "received": 33
+      },
+      {
+        "date": "2025-02-01",
+        "total": 47,
+        "sent": 21,
+        "received": 26
+      },
+      {
+        "date": "2025-02-02",
+        "total": 53,
+        "sent": 27,
+        "received": 26
+      },
+      {
+        "date": "2025-02-03",
+        "total": 64,
+        "sent": 30,
+        "received": 34
+      },
+      {
+        "date": "2025-02-04",
+        "total": 78,
+        "sent": 38,
+        "received": 40
+      },
+      {
+        "date": "2025-02-05",
+        "total": 47,
+        "sent": 23,
+        "received": 24
+      },
+      {
+        "date": "2025-02-06",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-02-07",
+        "total": 76,
+        "sent": 34,
+        "received": 42
+      },
+      {
+        "date": "2025-02-08",
+        "total": 62,
+        "sent": 27,
+        "received": 35
+      },
+      {
+        "date": "2025-02-09",
+        "total": 49,
+        "sent": 21,
+        "received": 28
+      },
+      {
+        "date": "2025-02-10",
+        "total": 62,
+        "sent": 27,
+        "received": 35
+      },
+      {
+        "date": "2025-02-11",
+        "total": 62,
+        "sent": 29,
+        "received": 33
+      },
+      {
+        "date": "2025-02-12",
+        "total": 53,
+        "sent": 23,
+        "received": 30
+      },
+      {
+        "date": "2025-02-13",
+        "total": 64,
+        "sent": 27,
+        "received": 37
+      },
+      {
+        "date": "2025-02-14",
+        "total": 51,
+        "sent": 23,
+        "received": 28
+      },
+      {
+        "date": "2025-02-15",
+        "total": 59,
+        "sent": 25,
+        "received": 34
+      },
+      {
+        "date": "2025-02-16",
+        "total": 75,
+        "sent": 38,
+        "received": 37
+      },
+      {
+        "date": "2025-02-17",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-02-18",
+        "total": 69,
+        "sent": 35,
+        "received": 34
+      },
+      {
+        "date": "2025-02-19",
+        "total": 51,
+        "sent": 25,
+        "received": 26
+      },
+      {
+        "date": "2025-02-20",
+        "total": 73,
+        "sent": 33,
+        "received": 40
+      },
+      {
+        "date": "2025-02-21",
+        "total": 66,
+        "sent": 30,
+        "received": 36
+      },
+      {
+        "date": "2025-02-22",
+        "total": 83,
+        "sent": 37,
+        "received": 46
+      },
+      {
+        "date": "2025-02-23",
+        "total": 67,
+        "sent": 28,
+        "received": 39
+      },
+      {
+        "date": "2025-02-24",
+        "total": 75,
+        "sent": 35,
+        "received": 40
+      },
+      {
+        "date": "2025-02-25",
+        "total": 73,
+        "sent": 33,
+        "received": 40
+      },
+      {
+        "date": "2025-02-26",
+        "total": 55,
+        "sent": 26,
+        "received": 29
+      },
+      {
+        "date": "2025-02-27",
+        "total": 48,
+        "sent": 25,
+        "received": 23
+      },
+      {
+        "date": "2025-02-28",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-01",
+        "total": 112,
+        "sent": 53,
+        "received": 59
+      },
+      {
+        "date": "2025-03-02",
+        "total": 62,
+        "sent": 30,
+        "received": 32
+      },
+      {
+        "date": "2025-03-03",
+        "total": 98,
+        "sent": 42,
+        "received": 56
+      },
+      {
+        "date": "2025-03-04",
+        "total": 74,
+        "sent": 33,
+        "received": 41
+      },
+      {
+        "date": "2025-03-05",
+        "total": 82,
+        "sent": 36,
+        "received": 46
+      },
+      {
+        "date": "2025-03-06",
+        "total": 67,
+        "sent": 33,
+        "received": 34
+      },
+      {
+        "date": "2025-03-07",
+        "total": 118,
+        "sent": 56,
+        "received": 62
+      },
+      {
+        "date": "2025-03-08",
+        "total": 66,
+        "sent": 31,
+        "received": 35
+      },
+      {
+        "date": "2025-03-09",
+        "total": 94,
+        "sent": 45,
+        "received": 49
+      },
+      {
+        "date": "2025-03-10",
+        "total": 54,
+        "sent": 26,
+        "received": 28
+      },
+      {
+        "date": "2025-03-11",
+        "total": 67,
+        "sent": 31,
+        "received": 36
+      },
+      {
+        "date": "2025-03-12",
+        "total": 65,
+        "sent": 30,
+        "received": 35
+      },
+      {
+        "date": "2025-03-13",
+        "total": 104,
+        "sent": 44,
+        "received": 60
+      },
+      {
+        "date": "2025-03-14",
+        "total": 67,
+        "sent": 31,
+        "received": 36
+      },
+      {
+        "date": "2025-03-15",
+        "total": 65,
+        "sent": 30,
+        "received": 35
+      },
+      {
+        "date": "2025-03-16",
+        "total": 85,
+        "sent": 37,
+        "received": 48
+      },
+      {
+        "date": "2025-03-17",
+        "total": 67,
+        "sent": 30,
+        "received": 37
+      },
+      {
+        "date": "2025-03-18",
+        "total": 99,
+        "sent": 42,
+        "received": 57
+      },
+      {
+        "date": "2025-03-19",
+        "total": 58,
+        "sent": 28,
+        "received": 30
+      },
+      {
+        "date": "2025-03-20",
+        "total": 105,
+        "sent": 45,
+        "received": 60
+      },
+      {
+        "date": "2025-03-21",
+        "total": 114,
+        "sent": 58,
+        "received": 56
+      },
+      {
+        "date": "2025-03-22",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-23",
+        "total": 67,
+        "sent": 29,
+        "received": 38
+      },
+      {
+        "date": "2025-03-24",
+        "total": 81,
+        "sent": 35,
+        "received": 46
+      },
+      {
+        "date": "2025-03-25",
+        "total": 54,
+        "sent": 24,
+        "received": 30
+      },
+      {
+        "date": "2025-03-26",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-27",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-28",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-29",
+        "total": 60,
+        "sent": 29,
+        "received": 31
+      },
+      {
+        "date": "2025-03-30",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-03-31",
+        "total": 59,
+        "sent": 27,
+        "received": 32
+      },
+      {
+        "date": "2025-04-01",
+        "total": 68,
+        "sent": 32,
+        "received": 36
+      },
+      {
+        "date": "2025-04-02",
+        "total": 64,
+        "sent": 31,
+        "received": 33
+      },
+      {
+        "date": "2025-04-03",
+        "total": 58,
+        "sent": 29,
+        "received": 29
+      },
+      {
+        "date": "2025-04-04",
+        "total": 109,
+        "sent": 48,
+        "received": 61
+      },
+      {
+        "date": "2025-04-05",
+        "total": 94,
+        "sent": 46,
+        "received": 48
+      },
+      {
+        "date": "2025-04-06",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-04-07",
+        "total": 49,
+        "sent": 21,
+        "received": 28
+      },
+      {
+        "date": "2025-04-08",
+        "total": 64,
+        "sent": 27,
+        "received": 37
+      },
+      {
+        "date": "2025-04-09",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-04-10",
+        "total": 82,
+        "sent": 37,
+        "received": 45
+      },
+      {
+        "date": "2025-04-11",
+        "total": 100,
+        "sent": 44,
+        "received": 56
+      },
+      {
+        "date": "2025-04-12",
+        "total": 86,
+        "sent": 40,
+        "received": 46
+      },
+      {
+        "date": "2025-04-13",
+        "total": 91,
+        "sent": 42,
+        "received": 49
+      },
+      {
+        "date": "2025-04-14",
+        "total": 77,
+        "sent": 33,
+        "received": 44
+      },
+      {
+        "date": "2025-04-15",
+        "total": 82,
+        "sent": 41,
+        "received": 41
+      },
+      {
+        "date": "2025-04-16",
+        "total": 92,
+        "sent": 38,
+        "received": 54
+      },
+      {
+        "date": "2025-04-17",
+        "total": 56,
+        "sent": 26,
+        "received": 30
+      },
+      {
+        "date": "2025-04-18",
+        "total": 99,
+        "sent": 45,
+        "received": 54
+      },
+      {
+        "date": "2025-04-19",
+        "total": 54,
+        "sent": 25,
+        "received": 29
+      },
+      {
+        "date": "2025-04-20",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-04-21",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-04-22",
+        "total": 89,
+        "sent": 42,
+        "received": 47
+      },
+      {
+        "date": "2025-04-23",
+        "total": 66,
+        "sent": 31,
+        "received": 35
+      },
+      {
+        "date": "2025-04-24",
+        "total": 84,
+        "sent": 40,
+        "received": 44
+      },
+      {
+        "date": "2025-04-25",
+        "total": 74,
+        "sent": 33,
+        "received": 41
+      },
+      {
+        "date": "2025-04-26",
+        "total": 80,
+        "sent": 39,
+        "received": 41
+      },
+      {
+        "date": "2025-04-27",
+        "total": 68,
+        "sent": 30,
+        "received": 38
+      },
+      {
+        "date": "2025-04-28",
+        "total": 71,
+        "sent": 36,
+        "received": 35
+      },
+      {
+        "date": "2025-04-29",
+        "total": 59,
+        "sent": 28,
+        "received": 31
+      },
+      {
+        "date": "2025-04-30",
+        "total": 83,
+        "sent": 41,
+        "received": 42
+      },
+      {
+        "date": "2025-05-01",
+        "total": 103,
+        "sent": 47,
+        "received": 56
+      },
+      {
+        "date": "2025-05-02",
+        "total": 67,
+        "sent": 32,
+        "received": 35
+      },
+      {
+        "date": "2025-05-03",
+        "total": 70,
+        "sent": 32,
+        "received": 38
+      },
+      {
+        "date": "2025-05-04",
+        "total": 81,
+        "sent": 35,
+        "received": 46
+      },
+      {
+        "date": "2025-05-05",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-05-06",
+        "total": 111,
+        "sent": 53,
+        "received": 58
+      },
+      {
+        "date": "2025-05-07",
+        "total": 66,
+        "sent": 29,
+        "received": 37
+      },
+      {
+        "date": "2025-05-08",
+        "total": 89,
+        "sent": 40,
+        "received": 49
+      },
+      {
+        "date": "2025-05-09",
+        "total": 69,
+        "sent": 29,
+        "received": 40
+      },
+      {
+        "date": "2025-05-10",
+        "total": 101,
+        "sent": 42,
+        "received": 59
+      },
+      {
+        "date": "2025-05-11",
+        "total": 105,
+        "sent": 48,
+        "received": 57
+      },
+      {
+        "date": "2025-05-12",
+        "total": 57,
+        "sent": 26,
+        "received": 31
+      },
+      {
+        "date": "2025-05-13",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-05-14",
+        "total": 109,
+        "sent": 46,
+        "received": 63
+      },
+      {
+        "date": "2025-05-15",
+        "total": 99,
+        "sent": 47,
+        "received": 52
+      },
+      {
+        "date": "2025-05-16",
+        "total": 103,
+        "sent": 45,
+        "received": 58
+      },
+      {
+        "date": "2025-05-17",
+        "total": 88,
+        "sent": 44,
+        "received": 44
+      },
+      {
+        "date": "2025-05-18",
+        "total": 71,
+        "sent": 35,
+        "received": 36
+      },
+      {
+        "date": "2025-05-19",
+        "total": 54,
+        "sent": 27,
+        "received": 27
+      },
+      {
+        "date": "2025-05-20",
+        "total": 380,
+        "sent": 194,
+        "received": 186
+      },
+      {
+        "date": "2025-05-21",
+        "total": 78,
+        "sent": 38,
+        "received": 40
+      },
+      {
+        "date": "2025-05-22",
+        "total": 86,
+        "sent": 40,
+        "received": 46
+      },
+      {
+        "date": "2025-05-23",
+        "total": 114,
+        "sent": 51,
+        "received": 63
+      },
+      {
+        "date": "2025-05-24",
+        "total": 72,
+        "sent": 36,
+        "received": 36
+      },
+      {
+        "date": "2025-05-25",
+        "total": 65,
+        "sent": 27,
+        "received": 38
+      },
+      {
+        "date": "2025-05-26",
+        "total": 62,
+        "sent": 30,
+        "received": 32
+      },
+      {
+        "date": "2025-05-27",
+        "total": 93,
+        "sent": 41,
+        "received": 52
+      },
+      {
+        "date": "2025-05-28",
+        "total": 64,
+        "sent": 32,
+        "received": 32
+      },
+      {
+        "date": "2025-05-29",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-05-30",
+        "total": 105,
+        "sent": 50,
+        "received": 55
+      },
+      {
+        "date": "2025-05-31",
+        "total": 108,
+        "sent": 49,
+        "received": 59
+      },
+      {
+        "date": "2025-06-01",
+        "total": 64,
+        "sent": 29,
+        "received": 35
+      },
+      {
+        "date": "2025-06-02",
+        "total": 66,
+        "sent": 31,
+        "received": 35
+      },
+      {
+        "date": "2025-06-03",
+        "total": 75,
+        "sent": 37,
+        "received": 38
+      },
+      {
+        "date": "2025-06-04",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-06-05",
+        "total": 96,
+        "sent": 40,
+        "received": 56
+      },
+      {
+        "date": "2025-06-06",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-06-07",
+        "total": 68,
+        "sent": 33,
+        "received": 35
+      },
+      {
+        "date": "2025-06-08",
+        "total": 79,
+        "sent": 38,
+        "received": 41
+      },
+      {
+        "date": "2025-06-09",
+        "total": 83,
+        "sent": 42,
+        "received": 41
+      },
+      {
+        "date": "2025-06-10",
+        "total": 99,
+        "sent": 48,
+        "received": 51
+      },
+      {
+        "date": "2025-06-11",
+        "total": 54,
+        "sent": 25,
+        "received": 29
+      },
+      {
+        "date": "2025-06-12",
+        "total": 79,
+        "sent": 38,
+        "received": 41
+      },
+      {
+        "date": "2025-06-13",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-06-14",
+        "total": 95,
+        "sent": 43,
+        "received": 52
+      },
+      {
+        "date": "2025-06-15",
+        "total": 63,
+        "sent": 31,
+        "received": 32
+      },
+      {
+        "date": "2025-06-16",
+        "total": 68,
+        "sent": 33,
+        "received": 35
+      },
+      {
+        "date": "2025-06-17",
+        "total": 74,
+        "sent": 33,
+        "received": 41
+      },
+      {
+        "date": "2025-06-18",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-06-19",
+        "total": 72,
+        "sent": 34,
+        "received": 38
+      },
+      {
+        "date": "2025-06-20",
+        "total": 62,
+        "sent": 31,
+        "received": 31
+      },
+      {
+        "date": "2025-06-21",
+        "total": 107,
+        "sent": 50,
+        "received": 57
+      },
+      {
+        "date": "2025-06-22",
+        "total": 55,
+        "sent": 28,
+        "received": 27
+      },
+      {
+        "date": "2025-06-23",
+        "total": 58,
+        "sent": 28,
+        "received": 30
+      },
+      {
+        "date": "2025-06-24",
+        "total": 95,
+        "sent": 48,
+        "received": 47
+      },
+      {
+        "date": "2025-06-25",
+        "total": 82,
+        "sent": 37,
+        "received": 45
+      },
+      {
+        "date": "2025-06-26",
+        "total": 63,
+        "sent": 29,
+        "received": 34
+      },
+      {
+        "date": "2025-06-27",
+        "total": 61,
+        "sent": 30,
+        "received": 31
+      },
+      {
+        "date": "2025-06-28",
+        "total": 73,
+        "sent": 32,
+        "received": 41
+      },
+      {
+        "date": "2025-06-29",
+        "total": 68,
+        "sent": 33,
+        "received": 35
+      },
+      {
+        "date": "2025-06-30",
+        "total": 92,
+        "sent": 40,
+        "received": 52
+      },
+      {
+        "date": "2025-07-01",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-02",
+        "total": 63,
+        "sent": 31,
+        "received": 32
+      },
+      {
+        "date": "2025-07-03",
+        "total": 69,
+        "sent": 31,
+        "received": 38
+      },
+      {
+        "date": "2025-07-04",
+        "total": 102,
+        "sent": 43,
+        "received": 59
+      },
+      {
+        "date": "2025-07-05",
+        "total": 65,
+        "sent": 28,
+        "received": 37
+      },
+      {
+        "date": "2025-07-06",
+        "total": 69,
+        "sent": 30,
+        "received": 39
+      },
+      {
+        "date": "2025-07-07",
+        "total": 58,
+        "sent": 27,
+        "received": 31
+      },
+      {
+        "date": "2025-07-08",
+        "total": 53,
+        "sent": 23,
+        "received": 30
+      },
+      {
+        "date": "2025-07-09",
+        "total": 69,
+        "sent": 31,
+        "received": 38
+      },
+      {
+        "date": "2025-07-10",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-11",
+        "total": 68,
+        "sent": 34,
+        "received": 34
+      },
+      {
+        "date": "2025-07-12",
+        "total": 88,
+        "sent": 36,
+        "received": 52
+      },
+      {
+        "date": "2025-07-13",
+        "total": 59,
+        "sent": 28,
+        "received": 31
+      },
+      {
+        "date": "2025-07-14",
+        "total": 71,
+        "sent": 36,
+        "received": 35
+      },
+      {
+        "date": "2025-07-15",
+        "total": 81,
+        "sent": 36,
+        "received": 45
+      },
+      {
+        "date": "2025-07-16",
+        "total": 81,
+        "sent": 37,
+        "received": 44
+      },
+      {
+        "date": "2025-07-17",
+        "total": 87,
+        "sent": 39,
+        "received": 48
+      },
+      {
+        "date": "2025-07-18",
+        "total": 67,
+        "sent": 34,
+        "received": 33
+      },
+      {
+        "date": "2025-07-19",
+        "total": 82,
+        "sent": 42,
+        "received": 40
+      },
+      {
+        "date": "2025-07-20",
+        "total": 74,
+        "sent": 38,
+        "received": 36
+      },
+      {
+        "date": "2025-07-21",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-22",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-23",
+        "total": 83,
+        "sent": 39,
+        "received": 44
+      },
+      {
+        "date": "2025-07-24",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-25",
+        "total": 106,
+        "sent": 54,
+        "received": 52
+      },
+      {
+        "date": "2025-07-26",
+        "total": 72,
+        "sent": 32,
+        "received": 40
+      },
+      {
+        "date": "2025-07-27",
+        "total": 90,
+        "sent": 40,
+        "received": 50
+      },
+      {
+        "date": "2025-07-28",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-07-29",
+        "total": 57,
+        "sent": 24,
+        "received": 33
+      },
+      {
+        "date": "2025-07-30",
+        "total": 73,
+        "sent": 31,
+        "received": 42
+      },
+      {
+        "date": "2025-07-31",
+        "total": 96,
+        "sent": 43,
+        "received": 53
+      },
+      {
+        "date": "2025-08-01",
+        "total": 73,
+        "sent": 38,
+        "received": 35
+      },
+      {
+        "date": "2025-08-02",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-03",
+        "total": 47,
+        "sent": 22,
+        "received": 25
+      },
+      {
+        "date": "2025-08-04",
+        "total": 46,
+        "sent": 20,
+        "received": 26
+      },
+      {
+        "date": "2025-08-05",
+        "total": 55,
+        "sent": 28,
+        "received": 27
+      },
+      {
+        "date": "2025-08-06",
+        "total": 52,
+        "sent": 25,
+        "received": 27
+      },
+      {
+        "date": "2025-08-07",
+        "total": 71,
+        "sent": 35,
+        "received": 36
+      },
+      {
+        "date": "2025-08-08",
+        "total": 74,
+        "sent": 38,
+        "received": 36
+      },
+      {
+        "date": "2025-08-09",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-10",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-11",
+        "total": 76,
+        "sent": 35,
+        "received": 41
+      },
+      {
+        "date": "2025-08-12",
+        "total": 86,
+        "sent": 37,
+        "received": 49
+      },
+      {
+        "date": "2025-08-13",
+        "total": 93,
+        "sent": 40,
+        "received": 53
+      },
+      {
+        "date": "2025-08-14",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-15",
+        "total": 102,
+        "sent": 43,
+        "received": 59
+      },
+      {
+        "date": "2025-08-16",
+        "total": 51,
+        "sent": 24,
+        "received": 27
+      },
+      {
+        "date": "2025-08-17",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-18",
+        "total": 77,
+        "sent": 34,
+        "received": 43
+      },
+      {
+        "date": "2025-08-19",
+        "total": 87,
+        "sent": 37,
+        "received": 50
+      },
+      {
+        "date": "2025-08-20",
+        "total": 94,
+        "sent": 43,
+        "received": 51
+      },
+      {
+        "date": "2025-08-21",
+        "total": 89,
+        "sent": 43,
+        "received": 46
+      },
+      {
+        "date": "2025-08-22",
+        "total": 65,
+        "sent": 31,
+        "received": 34
+      },
+      {
+        "date": "2025-08-23",
+        "total": 82,
+        "sent": 38,
+        "received": 44
+      },
+      {
+        "date": "2025-08-24",
+        "total": 75,
+        "sent": 37,
+        "received": 38
+      },
+      {
+        "date": "2025-08-25",
+        "total": 55,
+        "sent": 25,
+        "received": 30
+      },
+      {
+        "date": "2025-08-26",
+        "total": 92,
+        "sent": 47,
+        "received": 45
+      },
+      {
+        "date": "2025-08-27",
+        "total": 64,
+        "sent": 27,
+        "received": 37
+      },
+      {
+        "date": "2025-08-28",
+        "total": 86,
+        "sent": 38,
+        "received": 48
+      },
+      {
+        "date": "2025-08-29",
+        "total": 89,
+        "sent": 45,
+        "received": 44
+      },
+      {
+        "date": "2025-08-30",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-08-31",
+        "total": 70,
+        "sent": 31,
+        "received": 39
+      },
+      {
+        "date": "2025-09-01",
+        "total": 65,
+        "sent": 28,
+        "received": 37
+      },
+      {
+        "date": "2025-09-02",
+        "total": 77,
+        "sent": 34,
+        "received": 43
+      },
+      {
+        "date": "2025-09-03",
+        "total": 85,
+        "sent": 39,
+        "received": 46
+      },
+      {
+        "date": "2025-09-04",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-09-05",
+        "total": 89,
+        "sent": 42,
+        "received": 47
+      },
+      {
+        "date": "2025-09-06",
+        "total": 93,
+        "sent": 42,
+        "received": 51
+      },
+      {
+        "date": "2025-09-07",
+        "total": 62,
+        "sent": 30,
+        "received": 32
+      },
+      {
+        "date": "2025-09-08",
+        "total": 96,
+        "sent": 42,
+        "received": 54
+      },
+      {
+        "date": "2025-09-09",
+        "total": 83,
+        "sent": 39,
+        "received": 44
+      },
+      {
+        "date": "2025-09-10",
+        "total": 66,
+        "sent": 31,
+        "received": 35
+      },
+      {
+        "date": "2025-09-11",
+        "total": 60,
+        "sent": 26,
+        "received": 34
+      },
+      {
+        "date": "2025-09-12",
+        "total": 104,
+        "sent": 47,
+        "received": 57
+      },
+      {
+        "date": "2025-09-13",
+        "total": 65,
+        "sent": 32,
+        "received": 33
+      },
+      {
+        "date": "2025-09-14",
+        "total": 75,
+        "sent": 33,
+        "received": 42
+      },
+      {
+        "date": "2025-09-15",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-09-16",
+        "total": 63,
+        "sent": 32,
+        "received": 31
+      },
+      {
+        "date": "2025-09-17",
+        "total": 57,
+        "sent": 27,
+        "received": 30
+      },
+      {
+        "date": "2025-09-18",
+        "total": 101,
+        "sent": 46,
+        "received": 55
+      },
+      {
+        "date": "2025-09-19",
+        "total": 83,
+        "sent": 41,
+        "received": 42
+      },
+      {
+        "date": "2025-09-20",
+        "total": 64,
+        "sent": 27,
+        "received": 37
+      },
+      {
+        "date": "2025-09-21",
+        "total": 51,
+        "sent": 24,
+        "received": 27
+      },
+      {
+        "date": "2025-09-22",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-09-23",
+        "total": 91,
+        "sent": 44,
+        "received": 47
+      },
+      {
+        "date": "2025-09-24",
+        "total": 75,
+        "sent": 31,
+        "received": 44
+      },
+      {
+        "date": "2025-09-25",
+        "total": 77,
+        "sent": 35,
+        "received": 42
+      },
+      {
+        "date": "2025-09-26",
+        "total": 66,
+        "sent": 28,
+        "received": 38
+      },
+      {
+        "date": "2025-09-27",
+        "total": 93,
+        "sent": 39,
+        "received": 54
+      },
+      {
+        "date": "2025-09-28",
+        "total": 58,
+        "sent": 26,
+        "received": 32
+      },
+      {
+        "date": "2025-09-29",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-09-30",
+        "total": 80,
+        "sent": 36,
+        "received": 44
+      },
+      {
+        "date": "2025-10-01",
+        "total": 255,
+        "sent": 117,
+        "received": 138
+      },
+      {
+        "date": "2025-10-02",
+        "total": 90,
+        "sent": 41,
+        "received": 49
+      },
+      {
+        "date": "2025-10-03",
+        "total": 90,
+        "sent": 41,
+        "received": 49
+      },
+      {
+        "date": "2025-10-04",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-10-05",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-10-06",
+        "total": 62,
+        "sent": 32,
+        "received": 30
+      },
+      {
+        "date": "2025-10-07",
+        "total": 103,
+        "sent": 51,
+        "received": 52
+      },
+      {
+        "date": "2025-10-08",
+        "total": 105,
+        "sent": 45,
+        "received": 60
+      },
+      {
+        "date": "2025-10-09",
+        "total": 85,
+        "sent": 39,
+        "received": 46
+      },
+      {
+        "date": "2025-10-10",
+        "total": 63,
+        "sent": 30,
+        "received": 33
+      },
+      {
+        "date": "2025-10-11",
+        "total": 61,
+        "sent": 29,
+        "received": 32
+      },
+      {
+        "date": "2025-10-12",
+        "total": 69,
+        "sent": 34,
+        "received": 35
+      },
+      {
+        "date": "2025-10-13",
+        "total": 91,
+        "sent": 41,
+        "received": 50
+      },
+      {
+        "date": "2025-10-14",
+        "total": 69,
+        "sent": 32,
+        "received": 37
+      },
+      {
+        "date": "2025-10-15",
+        "total": 90,
+        "sent": 40,
+        "received": 50
+      },
+      {
+        "date": "2025-10-16",
+        "total": 74,
+        "sent": 32,
+        "received": 42
+      },
+      {
+        "date": "2025-10-17",
+        "total": 99,
+        "sent": 44,
+        "received": 55
+      },
+      {
+        "date": "2025-10-18",
+        "total": 72,
+        "sent": 31,
+        "received": 41
+      },
+      {
+        "date": "2025-10-19",
+        "total": 67,
+        "sent": 34,
+        "received": 33
+      },
+      {
+        "date": "2025-10-20",
+        "total": 75,
+        "sent": 33,
+        "received": 42
+      },
+      {
+        "date": "2025-10-21",
+        "total": 96,
+        "sent": 40,
+        "received": 56
+      },
+      {
+        "date": "2025-10-22",
+        "total": 66,
+        "sent": 28,
+        "received": 38
+      },
+      {
+        "date": "2025-10-23",
+        "total": 88,
+        "sent": 38,
+        "received": 50
+      },
+      {
+        "date": "2025-10-24",
+        "total": 69,
+        "sent": 31,
+        "received": 38
+      },
+      {
+        "date": "2025-10-25",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-10-26",
+        "total": 63,
+        "sent": 27,
+        "received": 36
+      },
+      {
+        "date": "2025-10-27",
+        "total": 79,
+        "sent": 40,
+        "received": 39
+      },
+      {
+        "date": "2025-10-28",
+        "total": 77,
+        "sent": 37,
+        "received": 40
+      },
+      {
+        "date": "2025-10-29",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-10-30",
+        "total": 78,
+        "sent": 35,
+        "received": 43
+      },
+      {
+        "date": "2025-10-31",
+        "total": 102,
+        "sent": 48,
+        "received": 54
+      },
+      {
+        "date": "2025-11-01",
+        "total": 54,
+        "sent": 25,
+        "received": 29
+      },
+      {
+        "date": "2025-11-02",
+        "total": 91,
+        "sent": 43,
+        "received": 48
+      },
+      {
+        "date": "2025-11-03",
+        "total": 52,
+        "sent": 22,
+        "received": 30
+      },
+      {
+        "date": "2025-11-04",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-05",
+        "total": 84,
+        "sent": 38,
+        "received": 46
+      },
+      {
+        "date": "2025-11-06",
+        "total": 64,
+        "sent": 27,
+        "received": 37
+      },
+      {
+        "date": "2025-11-07",
+        "total": 62,
+        "sent": 32,
+        "received": 30
+      },
+      {
+        "date": "2025-11-08",
+        "total": 70,
+        "sent": 30,
+        "received": 40
+      },
+      {
+        "date": "2025-11-09",
+        "total": 55,
+        "sent": 23,
+        "received": 32
+      },
+      {
+        "date": "2025-11-10",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-11",
+        "total": 66,
+        "sent": 31,
+        "received": 35
+      },
+      {
+        "date": "2025-11-12",
+        "total": 59,
+        "sent": 28,
+        "received": 31
+      },
+      {
+        "date": "2025-11-13",
+        "total": 73,
+        "sent": 34,
+        "received": 39
+      },
+      {
+        "date": "2025-11-14",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-15",
+        "total": 71,
+        "sent": 36,
+        "received": 35
+      },
+      {
+        "date": "2025-11-16",
+        "total": 70,
+        "sent": 30,
+        "received": 40
+      },
+      {
+        "date": "2025-11-17",
+        "total": 56,
+        "sent": 26,
+        "received": 30
+      },
+      {
+        "date": "2025-11-18",
+        "total": 74,
+        "sent": 35,
+        "received": 39
+      },
+      {
+        "date": "2025-11-19",
+        "total": 51,
+        "sent": 24,
+        "received": 27
+      },
+      {
+        "date": "2025-11-20",
+        "total": 99,
+        "sent": 41,
+        "received": 58
+      },
+      {
+        "date": "2025-11-21",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-22",
+        "total": 58,
+        "sent": 30,
+        "received": 28
+      },
+      {
+        "date": "2025-11-23",
+        "total": 67,
+        "sent": 32,
+        "received": 35
+      },
+      {
+        "date": "2025-11-24",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-25",
+        "total": 84,
+        "sent": 37,
+        "received": 47
+      },
+      {
+        "date": "2025-11-26",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-11-27",
+        "total": 70,
+        "sent": 34,
+        "received": 36
+      },
+      {
+        "date": "2025-11-28",
+        "total": 75,
+        "sent": 32,
+        "received": 43
+      },
+      {
+        "date": "2025-11-29",
+        "total": 95,
+        "sent": 46,
+        "received": 49
+      },
+      {
+        "date": "2025-11-30",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-01",
+        "total": 81,
+        "sent": 39,
+        "received": 42
+      },
+      {
+        "date": "2025-12-02",
+        "total": 60,
+        "sent": 28,
+        "received": 32
+      },
+      {
+        "date": "2025-12-03",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-04",
+        "total": 85,
+        "sent": 37,
+        "received": 48
+      },
+      {
+        "date": "2025-12-05",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-06",
+        "total": 78,
+        "sent": 32,
+        "received": 46
+      },
+      {
+        "date": "2025-12-07",
+        "total": 80,
+        "sent": 35,
+        "received": 45
+      },
+      {
+        "date": "2025-12-08",
+        "total": 85,
+        "sent": 41,
+        "received": 44
+      },
+      {
+        "date": "2025-12-09",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-10",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-11",
+        "total": 68,
+        "sent": 33,
+        "received": 35
+      },
+      {
+        "date": "2025-12-12",
+        "total": 104,
+        "sent": 53,
+        "received": 51
+      },
+      {
+        "date": "2025-12-13",
+        "total": 71,
+        "sent": 32,
+        "received": 39
+      },
+      {
+        "date": "2025-12-14",
+        "total": 74,
+        "sent": 35,
+        "received": 39
+      },
+      {
+        "date": "2025-12-15",
+        "total": 94,
+        "sent": 42,
+        "received": 52
+      },
+      {
+        "date": "2025-12-16",
+        "total": 67,
+        "sent": 32,
+        "received": 35
+      },
+      {
+        "date": "2025-12-17",
+        "total": 97,
+        "sent": 43,
+        "received": 54
+      },
+      {
+        "date": "2025-12-18",
+        "total": 77,
+        "sent": 37,
+        "received": 40
+      },
+      {
+        "date": "2025-12-19",
+        "total": 124,
+        "sent": 53,
+        "received": 71
+      },
+      {
+        "date": "2025-12-20",
+        "total": 82,
+        "sent": 38,
+        "received": 44
+      },
+      {
+        "date": "2025-12-21",
+        "total": 0,
+        "sent": 0,
+        "received": 0
+      },
+      {
+        "date": "2025-12-22",
+        "total": 106,
+        "sent": 49,
+        "received": 57
+      },
+      {
+        "date": "2025-12-23",
+        "total": 69,
+        "sent": 29,
+        "received": 40
+      },
+      {
+        "date": "2025-12-24",
+        "total": 107,
+        "sent": 48,
+        "received": 59
+      },
+      {
+        "date": "2025-12-25",
+        "total": 90,
+        "sent": 45,
+        "received": 45
+      },
+      {
+        "date": "2025-12-26",
+        "total": 105,
+        "sent": 44,
+        "received": 61
+      },
+      {
+        "date": "2025-12-27",
+        "total": 73,
+        "sent": 31,
+        "received": 42
+      },
+      {
+        "date": "2025-12-28",
+        "total": 106,
+        "sent": 49,
+        "received": 57
+      },
+      {
+        "date": "2025-12-29",
+        "total": 79,
+        "sent": 38,
+        "received": 41
+      },
+      {
+        "date": "2025-12-30",
+        "total": 101,
+        "sent": 43,
+        "received": 58
+      },
+      {
+        "date": "2025-12-31",
+        "total": 320,
+        "sent": 135,
+        "received": 185
+      }
+    ],
+    "monthly": [
+      {
+        "month": "2025-01",
+        "total": 1958,
+        "sent": 904,
+        "received": 1054
+      },
+      {
+        "month": "2025-02",
+        "total": 1562,
+        "sent": 720,
+        "received": 842
+      },
+      {
+        "month": "2025-03",
+        "total": 2044,
+        "sent": 935,
+        "received": 1109
+      },
+      {
+        "month": "2025-04",
+        "total": 1999,
+        "sent": 925,
+        "received": 1074
+      },
+      {
+        "month": "2025-05",
+        "total": 2670,
+        "sent": 1245,
+        "received": 1425
+      },
+      {
+        "month": "2025-06",
+        "total": 1951,
+        "sent": 921,
+        "received": 1030
+      },
+      {
+        "month": "2025-07",
+        "total": 1883,
+        "sent": 867,
+        "received": 1016
+      },
+      {
+        "month": "2025-08",
+        "total": 1851,
+        "sent": 861,
+        "received": 990
+      },
+      {
+        "month": "2025-09",
+        "total": 1979,
+        "sent": 901,
+        "received": 1078
+      },
+      {
+        "month": "2025-10",
+        "total": 2338,
+        "sent": 1070,
+        "received": 1268
+      },
+      {
+        "month": "2025-11",
+        "total": 1600,
+        "sent": 736,
+        "received": 864
+      },
+      {
+        "month": "2025-12",
+        "total": 2483,
+        "sent": 1121,
+        "received": 1362
+      }
+    ],
+    "hourly": [
+      {
+        "hour": 0,
+        "total": 560,
+        "sent": 250,
+        "received": 310
+      },
+      {
+        "hour": 1,
+        "total": 400,
+        "sent": 190,
+        "received": 210
+      },
+      {
+        "hour": 2,
+        "total": 280,
+        "sent": 141,
+        "received": 139
+      },
+      {
+        "hour": 3,
+        "total": 180,
+        "sent": 96,
+        "received": 84
+      },
+      {
+        "hour": 4,
+        "total": 120,
+        "sent": 70,
+        "received": 50
+      },
+      {
+        "hour": 5,
+        "total": 168,
+        "sent": 84,
+        "received": 84
+      },
+      {
+        "hour": 6,
+        "total": 210,
+        "sent": 93,
+        "received": 117
+      },
+      {
+        "hour": 7,
+        "total": 410,
+        "sent": 176,
+        "received": 234
+      },
+      {
+        "hour": 8,
+        "total": 740,
+        "sent": 318,
+        "received": 422
+      },
+      {
+        "hour": 9,
+        "total": 1020,
+        "sent": 471,
+        "received": 549
+      },
+      {
+        "hour": 10,
+        "total": 1160,
+        "sent": 535,
+        "received": 625
+      },
+      {
+        "hour": 11,
+        "total": 1280,
+        "sent": 666,
+        "received": 614
+      },
+      {
+        "hour": 12,
+        "total": 1120,
+        "sent": 564,
+        "received": 556
+      },
+      {
+        "hour": 13,
+        "total": 880,
+        "sent": 390,
+        "received": 490
+      },
+      {
+        "hour": 14,
+        "total": 950,
+        "sent": 423,
+        "received": 527
+      },
+      {
+        "hour": 15,
+        "total": 1040,
+        "sent": 398,
+        "received": 642
+      },
+      {
+        "hour": 16,
+        "total": 1080,
+        "sent": 440,
+        "received": 640
+      },
+      {
+        "hour": 17,
+        "total": 1200,
+        "sent": 532,
+        "received": 668
+      },
+      {
+        "hour": 18,
+        "total": 1300,
+        "sent": 607,
+        "received": 693
+      },
+      {
+        "hour": 19,
+        "total": 1450,
+        "sent": 657,
+        "received": 793
+      },
+      {
+        "hour": 20,
+        "total": 1700,
+        "sent": 863,
+        "received": 837
+      },
+      {
+        "hour": 21,
+        "total": 1980,
+        "sent": 976,
+        "received": 1004
+      },
+      {
+        "hour": 22,
+        "total": 2700,
+        "sent": 1207,
+        "received": 1493
+      },
+      {
+        "hour": 23,
+        "total": 2390,
+        "sent": 1059,
+        "received": 1331
+      }
+    ],
+    "weekday": [
+      {
+        "weekday": 0,
+        "label": "周一",
+        "total": 2970,
+        "sent": 1362,
+        "received": 1608
+      },
+      {
+        "weekday": 1,
+        "label": "周二",
+        "total": 3816,
+        "sent": 1783,
+        "received": 2033
+      },
+      {
+        "weekday": 2,
+        "label": "周三",
+        "total": 3743,
+        "sent": 1703,
+        "received": 2040
+      },
+      {
+        "weekday": 3,
+        "label": "周四",
+        "total": 3488,
+        "sent": 1595,
+        "received": 1893
+      },
+      {
+        "weekday": 4,
+        "label": "周五",
+        "total": 3769,
+        "sent": 1758,
+        "received": 2011
+      },
+      {
+        "weekday": 5,
+        "label": "周六",
+        "total": 3463,
+        "sent": 1588,
+        "received": 1875
+      },
+      {
+        "weekday": 6,
+        "label": "周日",
+        "total": 3069,
+        "sent": 1417,
+        "received": 1652
+      }
+    ],
+    "hour_weekday": [
+      [
+        68,
+        48,
+        34,
+        26,
+        14,
+        20,
+        25,
+        50,
+        90,
+        124,
+        141,
+        156,
+        140,
+        107,
+        116,
+        127,
+        131,
+        146,
+        158,
+        177,
+        207,
+        241,
+        329,
+        295
+      ],
+      [
+        89,
+        62,
+        46,
+        28,
+        18,
+        26,
+        36,
+        64,
+        116,
+        160,
+        182,
+        200,
+        175,
+        138,
+        149,
+        163,
+        169,
+        188,
+        206,
+        227,
+        266,
+        310,
+        423,
+        375
+      ],
+      [
+        86,
+        61,
+        43,
+        27,
+        19,
+        25,
+        32,
+        63,
+        116,
+        159,
+        179,
+        197,
+        172,
+        135,
+        146,
+        160,
+        166,
+        184,
+        200,
+        223,
+        264,
+        304,
+        415,
+        367
+      ],
+      [
+        80,
+        57,
+        40,
+        25,
+        17,
+        24,
+        30,
+        58,
+        106,
+        146,
+        166,
+        183,
+        160,
+        126,
+        136,
+        149,
+        158,
+        172,
+        186,
+        207,
+        244,
+        289,
+        387,
+        342
+      ],
+      [
+        88,
+        66,
+        43,
+        27,
+        18,
+        26,
+        32,
+        63,
+        114,
+        158,
+        181,
+        198,
+        173,
+        136,
+        147,
+        161,
+        167,
+        189,
+        201,
+        224,
+        263,
+        306,
+        418,
+        370
+      ],
+      [
+        79,
+        56,
+        39,
+        25,
+        19,
+        26,
+        29,
+        59,
+        105,
+        145,
+        165,
+        185,
+        159,
+        127,
+        135,
+        149,
+        153,
+        170,
+        185,
+        206,
+        242,
+        281,
+        384,
+        340
+      ],
+      [
+        70,
+        50,
+        35,
+        22,
+        15,
+        21,
+        26,
+        53,
+        93,
+        128,
+        146,
+        161,
+        141,
+        111,
+        121,
+        131,
+        136,
+        151,
+        164,
+        186,
+        214,
+        249,
+        344,
+        301
+      ]
+    ]
+  },
+  "relations": {
+    "top_contacts": [
+      {
+        "name": "林夏",
+        "messages": 4286,
+        "sent": 1750,
+        "received": 2536,
+        "share": 0.1762,
+        "active_days": 304,
+        "last_active": "2025-12-31"
+      },
+      {
+        "name": "阿澈",
+        "messages": 2584,
+        "sent": 1090,
+        "received": 1494,
+        "share": 0.1063,
+        "active_days": 252,
+        "last_active": "2025-12-30"
+      },
+      {
+        "name": "妈妈",
+        "messages": 2076,
+        "sent": 942,
+        "received": 1134,
+        "share": 0.0854,
+        "active_days": 240,
+        "last_active": "2025-12-28"
+      },
+      {
+        "name": "陈屿",
+        "messages": 1752,
+        "sent": 837,
+        "received": 915,
+        "share": 0.072,
+        "active_days": 201,
+        "last_active": "2025-12-27"
+      },
+      {
+        "name": "周周",
+        "messages": 1410,
+        "sent": 705,
+        "received": 705,
+        "share": 0.058,
+        "active_days": 180,
+        "last_active": "2025-12-31"
+      },
+      {
+        "name": "老唐",
+        "messages": 1168,
+        "sent": 595,
+        "received": 573,
+        "share": 0.048,
+        "active_days": 158,
+        "last_active": "2025-12-26"
+      },
+      {
+        "name": "小满",
+        "messages": 932,
+        "sent": 428,
+        "received": 504,
+        "share": 0.0383,
+        "active_days": 138,
+        "last_active": "2025-12-31"
+      },
+      {
+        "name": "许愿",
+        "messages": 654,
+        "sent": 308,
+        "received": 346,
+        "share": 0.0269,
+        "active_days": 96,
+        "last_active": "2025-12-24"
+      },
+      {
+        "name": "苏木",
+        "messages": 532,
+        "sent": 279,
+        "received": 253,
+        "share": 0.0219,
+        "active_days": 90,
+        "last_active": "2025-12-21"
+      },
+      {
+        "name": "老班",
+        "messages": 508,
+        "sent": 264,
+        "received": 244,
+        "share": 0.0209,
+        "active_days": 84,
+        "last_active": "2025-12-19"
+      }
+    ],
+    "top_groups": [
+      {
+        "name": "大学室友群",
+        "messages": 2210,
+        "sent": 977,
+        "received": 1233,
+        "share": 0.0909,
+        "active_days": 180,
+        "last_active": "2025-12-30",
+        "participants": 8
+      },
+      {
+        "name": "今天也要好好吃饭",
+        "messages": 1128,
+        "sent": 515,
+        "received": 613,
+        "share": 0.0464,
+        "active_days": 120,
+        "last_active": "2025-12-31",
+        "participants": 12
+      },
+      {
+        "name": "项目组 · 归档",
+        "messages": 764,
+        "sent": 354,
+        "received": 410,
+        "share": 0.0314,
+        "active_days": 96,
+        "last_active": "2025-12-29",
+        "participants": 9
+      },
+      {
+        "name": "家人群",
+        "messages": 602,
+        "sent": 291,
+        "received": 311,
+        "share": 0.0248,
+        "active_days": 88,
+        "last_active": "2025-12-28",
+        "participants": 7
+      },
+      {
+        "name": "高中同学群",
+        "messages": 386,
+        "sent": 197,
+        "received": 189,
+        "share": 0.0159,
+        "active_days": 54,
+        "last_active": "2025-12-20",
+        "participants": 24
+      },
+      {
+        "name": "摄影同好会",
+        "messages": 192,
+        "sent": 104,
+        "received": 88,
+        "share": 0.0079,
+        "active_days": 30,
+        "last_active": "2025-11-30",
+        "participants": 18
+      }
+    ],
+    "group_speakers": [
+      {
+        "conversation": "大学室友群",
+        "total": 2210,
+        "speakers": [
+          {
+            "name": "我",
+            "messages": 642,
+            "share": 0.2905
+          },
+          {
+            "name": "阿澈",
+            "messages": 438,
+            "share": 0.1982
+          },
+          {
+            "name": "林夏",
+            "messages": 396,
+            "share": 0.1792
+          },
+          {
+            "name": "周周",
+            "messages": 312,
+            "share": 0.1412
+          },
+          {
+            "name": "老唐",
+            "messages": 254,
+            "share": 0.1149
+          },
+          {
+            "name": "小满",
+            "messages": 128,
+            "share": 0.0579
+          },
+          {
+            "name": "许愿",
+            "messages": 30,
+            "share": 0.0136
+          },
+          {
+            "name": "苏木",
+            "messages": 10,
+            "share": 0.0045
+          }
+        ]
+      },
+      {
+        "conversation": "今天也要好好吃饭",
+        "total": 1128,
+        "speakers": [
+          {
+            "name": "我",
+            "messages": 298,
+            "share": 0.2642
+          },
+          {
+            "name": "周周",
+            "messages": 176,
+            "share": 0.156
+          },
+          {
+            "name": "小满",
+            "messages": 142,
+            "share": 0.1259
+          },
+          {
+            "name": "阿澈",
+            "messages": 118,
+            "share": 0.1046
+          },
+          {
+            "name": "林夏",
+            "messages": 104,
+            "share": 0.0922
+          },
+          {
+            "name": "老唐",
+            "messages": 92,
+            "share": 0.0816
+          },
+          {
+            "name": "许愿",
+            "messages": 78,
+            "share": 0.0691
+          },
+          {
+            "name": "苏木",
+            "messages": 56,
+            "share": 0.0496
+          }
+        ]
+      },
+      {
+        "conversation": "项目组 · 归档",
+        "total": 764,
+        "speakers": [
+          {
+            "name": "我",
+            "messages": 268,
+            "share": 0.3508
+          },
+          {
+            "name": "陈屿",
+            "messages": 148,
+            "share": 0.1937
+          },
+          {
+            "name": "老唐",
+            "messages": 92,
+            "share": 0.1204
+          },
+          {
+            "name": "林夏",
+            "messages": 76,
+            "share": 0.0995
+          },
+          {
+            "name": "顾北",
+            "messages": 64,
+            "share": 0.0838
+          },
+          {
+            "name": "小满",
+            "messages": 56,
+            "share": 0.0733
+          },
+          {
+            "name": "阿澈",
+            "messages": 40,
+            "share": 0.0524
+          },
+          {
+            "name": "老班",
+            "messages": 20,
+            "share": 0.0262
+          }
+        ]
+      }
+    ]
+  },
+  "content": {
+    "types": [
+      {
+        "kind": "text",
+        "label": "文字",
+        "count": 15802,
+        "share": 0.6498
+      },
+      {
+        "kind": "image",
+        "label": "图片",
+        "count": 3640,
+        "share": 0.1497
+      },
+      {
+        "kind": "sticker",
+        "label": "表情",
+        "count": 1626,
+        "share": 0.0669
+      },
+      {
+        "kind": "voice",
+        "label": "语音",
+        "count": 810,
+        "share": 0.0333
+      },
+      {
+        "kind": "video",
+        "label": "视频",
+        "count": 342,
+        "share": 0.0141
+      },
+      {
+        "kind": "link",
+        "label": "链接",
+        "count": 468,
+        "share": 0.0192
+      },
+      {
+        "kind": "location",
+        "label": "位置",
+        "count": 96,
+        "share": 0.0039
+      },
+      {
+        "kind": "card",
+        "label": "名片",
+        "count": 88,
+        "share": 0.0036
+      },
+      {
+        "kind": "call",
+        "label": "通话",
+        "count": 284,
+        "share": 0.0117
+      },
+      {
+        "kind": "file",
+        "label": "文件",
+        "count": 210,
+        "share": 0.0086
+      },
+      {
+        "kind": "transfer",
+        "label": "转账",
+        "count": 76,
+        "share": 0.0031
+      },
+      {
+        "kind": "redpacket",
+        "label": "红包",
+        "count": 54,
+        "share": 0.0022
+      },
+      {
+        "kind": "quote",
+        "label": "引用",
+        "count": 602,
+        "share": 0.0248
+      },
+      {
+        "kind": "applet",
+        "label": "小程序",
+        "count": 112,
+        "share": 0.0046
+      },
+      {
+        "kind": "other",
+        "label": "其他",
+        "count": 108,
+        "share": 0.0044
+      }
+    ],
+    "top_words": [
+      {
+        "word": "哈哈",
+        "count": 1864,
+        "share": 0.03
+      },
+      {
+        "word": "好的",
+        "count": 872,
+        "share": 0.014
+      },
+      {
+        "word": "哈哈哈",
+        "count": 768,
+        "share": 0.0124
+      },
+      {
+        "word": "辛苦",
+        "count": 458,
+        "share": 0.0074
+      },
+      {
+        "word": "收到",
+        "count": 431,
+        "share": 0.0069
+      },
+      {
+        "word": "晚安",
+        "count": 402,
+        "share": 0.0065
+      },
+      {
+        "word": "真的",
+        "count": 356,
+        "share": 0.0057
+      },
+      {
+        "word": "不是",
+        "count": 302,
+        "share": 0.0049
+      },
+      {
+        "word": "这个",
+        "count": 289,
+        "share": 0.0047
+      },
+      {
+        "word": "什么",
+        "count": 254,
+        "share": 0.0041
+      },
+      {
+        "word": "谢谢",
+        "count": 233,
+        "share": 0.0037
+      },
+      {
+        "word": "周末",
+        "count": 201,
+        "share": 0.0032
+      },
+      {
+        "word": "吃饭",
+        "count": 198,
+        "share": 0.0032
+      },
+      {
+        "word": "确实",
+        "count": 188,
+        "share": 0.003
+      },
+      {
+        "word": "明天",
+        "count": 176,
+        "share": 0.0028
+      },
+      {
+        "word": "可以",
+        "count": 160,
+        "share": 0.0026
+      },
+      {
+        "word": "一起",
+        "count": 152,
+        "share": 0.0024
+      },
+      {
+        "word": "好吃",
+        "count": 144,
+        "share": 0.0023
+      },
+      {
+        "word": "笑死",
+        "count": 136,
+        "share": 0.0022
+      },
+      {
+        "word": "绝了",
+        "count": 128,
+        "share": 0.0021
+      },
+      {
+        "word": "离谱",
+        "count": 121,
+        "share": 0.0019
+      },
+      {
+        "word": "咖啡",
+        "count": 112,
+        "share": 0.0018
+      },
+      {
+        "word": "猫猫",
+        "count": 104,
+        "share": 0.0017
+      },
+      {
+        "word": "旅游",
+        "count": 96,
+        "share": 0.0015
+      },
+      {
+        "word": "拍照",
+        "count": 88,
+        "share": 0.0014
+      },
+      {
+        "word": "演唱会",
+        "count": 81,
+        "share": 0.0013
+      },
+      {
+        "word": "年会",
+        "count": 74,
+        "share": 0.0012
+      },
+      {
+        "word": "搬家",
+        "count": 68,
+        "share": 0.0011
+      },
+      {
+        "word": "加班",
+        "count": 62,
+        "share": 0.001
+      },
+      {
+        "word": "学习",
+        "count": 57,
+        "share": 0.0009
+      },
+      {
+        "word": "考试",
+        "count": 52,
+        "share": 0.0008
+      },
+      {
+        "word": "电影",
+        "count": 48,
+        "share": 0.0008
+      },
+      {
+        "word": "火锅",
+        "count": 44,
+        "share": 0.0007
+      },
+      {
+        "word": "奶茶",
+        "count": 41,
+        "share": 0.0007
+      },
+      {
+        "word": "生日",
+        "count": 38,
+        "share": 0.0006
+      },
+      {
+        "word": "新年",
+        "count": 35,
+        "share": 0.0006
+      },
+      {
+        "word": "五一",
+        "count": 32,
+        "share": 0.0005
+      },
+      {
+        "word": "十一",
+        "count": 30,
+        "share": 0.0005
+      },
+      {
+        "word": "暑假",
+        "count": 27,
+        "share": 0.0004
+      },
+      {
+        "word": "回家",
+        "count": 24,
+        "share": 0.0004
+      },
+      {
+        "word": "高铁",
+        "count": 22,
+        "share": 0.0004
+      },
+      {
+        "word": "出差",
+        "count": 20,
+        "share": 0.0003
+      },
+      {
+        "word": "会议",
+        "count": 19,
+        "share": 0.0003
+      },
+      {
+        "word": "方案",
+        "count": 18,
+        "share": 0.0003
+      },
+      {
+        "word": "上线",
+        "count": 17,
+        "share": 0.0003
+      },
+      {
+        "word": "复盘",
+        "count": 16,
+        "share": 0.0003
+      },
+      {
+        "word": "需求",
+        "count": 15,
+        "share": 0.0002
+      },
+      {
+        "word": "客户",
+        "count": 14,
+        "share": 0.0002
+      },
+      {
+        "word": "老板",
+        "count": 13,
+        "share": 0.0002
+      },
+      {
+        "word": "工资",
+        "count": 12,
+        "share": 0.0002
+      },
+      {
+        "word": "发工资",
+        "count": 11,
+        "share": 0.0002
+      },
+      {
+        "word": "红包",
+        "count": 10,
+        "share": 0.0002
+      },
+      {
+        "word": "可爱",
+        "count": 9,
+        "share": 0.0001
+      },
+      {
+        "word": "好耶",
+        "count": 9,
+        "share": 0.0001
+      },
+      {
+        "word": "期待",
+        "count": 9,
+        "share": 0.0001
+      },
+      {
+        "word": "加油",
+        "count": 8,
+        "share": 0.0001
+      },
+      {
+        "word": "顺利",
+        "count": 8,
+        "share": 0.0001
+      },
+      {
+        "word": "平安",
+        "count": 7,
+        "share": 0.0001
+      },
+      {
+        "word": "早安",
+        "count": 6,
+        "share": 0.0001
+      },
+      {
+        "word": "上班",
+        "count": 6,
+        "share": 0.0001
+      }
+    ],
+    "word_tokens_total": 62150,
+    "top_emojis": [
+      {
+        "name": "[捂脸]",
+        "count": 486
+      },
+      {
+        "name": "[强]",
+        "count": 322
+      },
+      {
+        "name": "[玫瑰]",
+        "count": 217
+      },
+      {
+        "name": "[破涕为笑]",
+        "count": 168
+      },
+      {
+        "name": "[OK]",
+        "count": 142
+      },
+      {
+        "name": "[合十]",
+        "count": 98
+      },
+      {
+        "name": "[偷笑]",
+        "count": 76
+      },
+      {
+        "name": "[庆祝]",
+        "count": 61
+      },
+      {
+        "name": "[让我看看]",
+        "count": 54
+      },
+      {
+        "name": "[旺柴]",
+        "count": 49
+      }
+    ],
+    "top_stickers": [
+      {
+        "name": "猫猫探头",
+        "count": 86
+      },
+      {
+        "name": "打工人",
+        "count": 64
+      },
+      {
+        "name": "收到收到",
+        "count": 58
+      },
+      {
+        "name": "震惊",
+        "count": 42
+      },
+      {
+        "name": "晚安啦",
+        "count": 39
+      },
+      {
+        "name": "摸鱼",
+        "count": 27
+      },
+      {
+        "name": "好耶",
+        "count": 22
+      },
+      {
+        "name": "叹气",
+        "count": 18
+      }
+    ],
+    "sticker_count": 1626
+  },
+  "conversations": [
+    {
+      "name": "林夏",
+      "kind": "friend",
+      "messages": 4286,
+      "active_days": 304,
+      "last_active": "2025-12-31",
+      "sent": 1750,
+      "received": 2536,
+      "share": 0.1762
+    },
+    {
+      "name": "阿澈",
+      "kind": "friend",
+      "messages": 2584,
+      "active_days": 252,
+      "last_active": "2025-12-30",
+      "sent": 1090,
+      "received": 1494,
+      "share": 0.1063
+    },
+    {
+      "name": "大学室友群",
+      "kind": "group",
+      "messages": 2210,
+      "active_days": 180,
+      "last_active": "2025-12-30",
+      "participants": 8,
+      "sent": 977,
+      "received": 1233,
+      "share": 0.0909
+    },
+    {
+      "name": "妈妈",
+      "kind": "friend",
+      "messages": 2076,
+      "active_days": 240,
+      "last_active": "2025-12-28",
+      "sent": 942,
+      "received": 1134,
+      "share": 0.0854
+    },
+    {
+      "name": "陈屿",
+      "kind": "friend",
+      "messages": 1752,
+      "active_days": 201,
+      "last_active": "2025-12-27",
+      "sent": 837,
+      "received": 915,
+      "share": 0.072
+    },
+    {
+      "name": "周周",
+      "kind": "friend",
+      "messages": 1410,
+      "active_days": 180,
+      "last_active": "2025-12-31",
+      "sent": 705,
+      "received": 705,
+      "share": 0.058
+    },
+    {
+      "name": "老唐",
+      "kind": "friend",
+      "messages": 1168,
+      "active_days": 158,
+      "last_active": "2025-12-26",
+      "sent": 595,
+      "received": 573,
+      "share": 0.048
+    },
+    {
+      "name": "今天也要好好吃饭",
+      "kind": "group",
+      "messages": 1128,
+      "active_days": 120,
+      "last_active": "2025-12-31",
+      "participants": 12,
+      "sent": 515,
+      "received": 613,
+      "share": 0.0464
+    },
+    {
+      "name": "小满",
+      "kind": "friend",
+      "messages": 932,
+      "active_days": 138,
+      "last_active": "2025-12-31",
+      "sent": 428,
+      "received": 504,
+      "share": 0.0383
+    },
+    {
+      "name": "项目组 · 归档",
+      "kind": "group",
+      "messages": 764,
+      "active_days": 96,
+      "last_active": "2025-12-29",
+      "participants": 9,
+      "sent": 354,
+      "received": 410,
+      "share": 0.0314
+    },
+    {
+      "name": "许愿",
+      "kind": "friend",
+      "messages": 654,
+      "active_days": 96,
+      "last_active": "2025-12-24",
+      "sent": 308,
+      "received": 346,
+      "share": 0.0269
+    },
+    {
+      "name": "家人群",
+      "kind": "group",
+      "messages": 602,
+      "active_days": 88,
+      "last_active": "2025-12-28",
+      "participants": 7,
+      "sent": 291,
+      "received": 311,
+      "share": 0.0248
+    },
+    {
+      "name": "苏木",
+      "kind": "friend",
+      "messages": 532,
+      "active_days": 90,
+      "last_active": "2025-12-21",
+      "sent": 279,
+      "received": 253,
+      "share": 0.0219
+    },
+    {
+      "name": "老班",
+      "kind": "friend",
+      "messages": 508,
+      "active_days": 84,
+      "last_active": "2025-12-19",
+      "sent": 264,
+      "received": 244,
+      "share": 0.0209
+    },
+    {
+      "name": "顾北",
+      "kind": "friend",
+      "messages": 500,
+      "active_days": 66,
+      "last_active": "2025-12-23",
+      "sent": 235,
+      "received": 265,
+      "share": 0.0206
+    },
+    {
+      "name": "夏至",
+      "kind": "friend",
+      "messages": 460,
+      "active_days": 58,
+      "last_active": "2025-12-22",
+      "sent": 210,
+      "received": 250,
+      "share": 0.0189
+    },
+    {
+      "name": "小姨",
+      "kind": "friend",
+      "messages": 420,
+      "active_days": 52,
+      "last_active": "2025-12-25",
+      "sent": 201,
+      "received": 219,
+      "share": 0.0173
+    },
+    {
+      "name": "高中同学群",
+      "kind": "group",
+      "messages": 386,
+      "active_days": 54,
+      "last_active": "2025-12-20",
+      "participants": 24,
+      "sent": 197,
+      "received": 189,
+      "share": 0.0159
+    },
+    {
+      "name": "阿杰",
+      "kind": "friend",
+      "messages": 380,
+      "active_days": 47,
+      "last_active": "2025-12-18",
+      "sent": 198,
+      "received": 182,
+      "share": 0.0156
+    },
+    {
+      "name": "书瑶",
+      "kind": "friend",
+      "messages": 340,
+      "active_days": 40,
+      "last_active": "2025-12-15",
+      "sent": 175,
+      "received": 165,
+      "share": 0.014
+    },
+    {
+      "name": "老钱",
+      "kind": "friend",
+      "messages": 300,
+      "active_days": 35,
+      "last_active": "2025-12-12",
+      "sent": 168,
+      "received": 132,
+      "share": 0.0123
+    },
+    {
+      "name": "果果",
+      "kind": "friend",
+      "messages": 260,
+      "active_days": 30,
+      "last_active": "2025-12-10",
+      "sent": 124,
+      "received": 136,
+      "share": 0.0107
+    },
+    {
+      "name": "李老师",
+      "kind": "friend",
+      "messages": 222,
+      "active_days": 24,
+      "last_active": "2025-12-08",
+      "sent": 109,
+      "received": 113,
+      "share": 0.0091
+    },
+    {
+      "name": "摄影同好会",
+      "kind": "group",
+      "messages": 192,
+      "active_days": 30,
+      "last_active": "2025-11-30",
+      "participants": 18,
+      "sent": 104,
+      "received": 88,
+      "share": 0.0079
+    },
+    {
+      "name": "城市漫步指南",
+      "kind": "official",
+      "messages": 154,
+      "active_days": 22,
+      "last_active": "2025-12-20",
+      "sent": 88,
+      "received": 66,
+      "share": 0.0063
+    },
+    {
+      "name": "深夜书房",
+      "kind": "official",
+      "messages": 98,
+      "active_days": 14,
+      "last_active": "2025-11-28",
+      "sent": 62,
+      "received": 36,
+      "share": 0.004
+    }
+  ],
+  "methodology": {
+    "notes": [
+      "统计口径：所有分桶与占比均只统计非系统消息（kind 不为 system）；total_messages 为 24,318，另有 642 条系统消息仅计入 all_messages。",
+      "时间：日期、星期与小时按 Asia/Shanghai 时区分桶；周一为每周第一天，小时为 00:00–23:59 的本地钟点。",
+      "活跃日：当天至少有 1 条非系统消息。days 为数据覆盖的自然日跨度（含首尾），本报告为 365 天；日均 = 总消息 ÷ days，活跃日均 = 总消息 ÷ active_days。",
+      "深夜消息：本地时间 00:00–05:59 的非系统消息；深夜占比 = 深夜消息数 ÷ total_messages。",
+      "发出 / 收到：is_self 为 True 的消息计入发出，为 False 计入收到；方向未知的消息计入总数但不计入任一方，因此发出 + 收到可能小于 total_messages。本报告未知方向为 0 条。",
+      "媒体消息：kind 不为 text 的非系统消息；文字消息为 kind 为 text 的消息，平均文字长度 = 文字字符总数 ÷ 文字消息数（按 Python len 计）。",
+      "词频：仅对 text 消息使用 jieba 分词，过滤单字、纯数字、纯标点、URL 与停用词后统计；词频占比的分母为有效词 token 总数 62,150。",
+      "表情：方括号表情（如 [捂脸]）取自 text 消息文本；表情包来自 sticker 消息的描述文本；贴纸总数 sticker_count = 1,626。",
+      "消息类型占比的分母为 total_messages；群内发言人排行的分母为该群非系统消息总数（含「我」）。",
+      "最长连续活跃：至少 1 条非系统消息的连续自然日；并列时取开始更早的一段。消息最多的一天并列时取更早日期。",
+      "所有数字由输入数据确定性计算；本报告不包含情绪、人格或因果推断。"
+    ]
+  },
+  "warnings": [
+    "已跳过 2 条缺少有效时间戳的记录。",
+    "旧版 iOS 数据中的消息类型会随版本变化，无法识别的类型已归入「其他」。"
+  ]
+}

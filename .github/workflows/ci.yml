@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: python -m pip install -e ".[dev,reader]"
+      - name: Run tests
+        run: python -m pytest
+      - name: Lint
+        run: ruff check src tests
+      - name: Demo smoke test
+        run: python -m weanalyse demo --seed 7 --out ci-demo --report ci-demo-report.html --quiet
+      - name: Check report was produced
+        run: python -c "import pathlib; p=pathlib.Path('ci-demo-report.html'); assert p.exists() and p.stat().st_size > 100000"

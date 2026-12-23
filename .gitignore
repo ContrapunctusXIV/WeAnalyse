@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-release/
+.pytest_cache/
+.ruff_cache/
+outputs/
+dist/
+build/
+.DS_Store
+demo-data/
+demo-report.html
+_scratch/
+wechatauto_logs/
+*.log

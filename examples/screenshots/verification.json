@@ -1,0 +1,366 @@
+{
+  "report": "C:\\Users\\example\\AppData\\Local\\Temp\\weanalyse-report-verify-5ww9wcsb\\report.html",
+  "url": "file:///C:/Users/example/AppData/Local/Temp/weanalyse-report-verify-5ww9wcsb/report.html",
+  "payload": "tests/fixtures/sample_payload.json",
+  "fullDesktop": true,
+  "desktopPrePrint": {
+    "title": "我的微信 2025 年度报告 · WeAnalyse 年度特刊",
+    "lang": "zh-CN",
+    "reportErrors": [],
+    "chartCount": 5,
+    "charts": [
+      "chart-monthly",
+      "chart-heatmap",
+      "chart-hourly",
+      "chart-weekday",
+      "chart-types"
+    ],
+    "wordCount": 48,
+    "calendarDays": 365,
+    "heatmapCells": 2,
+    "highlights": 6,
+    "contacts": 10,
+    "groups": 6,
+    "speakerCards": 3,
+    "legendItems": 15,
+    "emojiItems": 10,
+    "stickerItems": 8,
+    "navTargets": [
+      {
+        "href": "#highlights",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#overview",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#time",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#relations",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#content",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#method",
+        "exists": true,
+        "hidden": false
+      }
+    ],
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "scrollHeight": 11342,
+    "innerWidth": 1440,
+    "bodyTextLength": 6897,
+    "wordCloudWords": 48,
+    "hasEcharts": true,
+    "echartsVersion": "6.1.0",
+    "calendarHintHidden": true,
+    "calendarScrollWidth": 998,
+    "calendarClientWidth": 998,
+    "monthlyDataZoom": 2,
+    "monthlySeries": 3,
+    "headingCounts": {
+      "H1": 1,
+      "H2": 6,
+      "H3": 22,
+      "H4": 19
+    },
+    "overflowingElements": [],
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "requests": [
+      "file:///C:/Users/example/AppData/Local/Temp/weanalyse-report-verify-5ww9wcsb/report.html"
+    ],
+    "externalRequests": []
+  },
+  "print": {
+    "mastheadHidden": true,
+    "navHidden": true,
+    "progressHidden": true,
+    "printButtonHidden": true,
+    "footerVisible": true,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "pageBreakBeforeChapters": true
+  },
+  "desktop": {
+    "title": "我的微信 2025 年度报告 · WeAnalyse 年度特刊",
+    "lang": "zh-CN",
+    "reportErrors": [],
+    "chartCount": 5,
+    "charts": [
+      "chart-monthly",
+      "chart-heatmap",
+      "chart-hourly",
+      "chart-weekday",
+      "chart-types"
+    ],
+    "wordCount": 48,
+    "calendarDays": 365,
+    "heatmapCells": 2,
+    "highlights": 6,
+    "contacts": 10,
+    "groups": 6,
+    "speakerCards": 3,
+    "legendItems": 15,
+    "emojiItems": 10,
+    "stickerItems": 8,
+    "navTargets": [
+      {
+        "href": "#highlights",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#overview",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#time",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#relations",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#content",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#method",
+        "exists": true,
+        "hidden": false
+      }
+    ],
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "scrollHeight": 11342,
+    "innerWidth": 1440,
+    "bodyTextLength": 6897,
+    "wordCloudWords": 48,
+    "hasEcharts": true,
+    "echartsVersion": "6.1.0",
+    "calendarHintHidden": true,
+    "calendarScrollWidth": 998,
+    "calendarClientWidth": 998,
+    "monthlyDataZoom": 2,
+    "monthlySeries": 3,
+    "headingCounts": {
+      "H1": 1,
+      "H2": 6,
+      "H3": 22,
+      "H4": 19
+    },
+    "overflowingElements": [],
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "requests": [
+      "file:///C:/Users/example/AppData/Local/Temp/weanalyse-report-verify-5ww9wcsb/report.html"
+    ],
+    "externalRequests": []
+  },
+  "fullMobile": true,
+  "mobile": {
+    "title": "我的微信 2025 年度报告 · WeAnalyse 年度特刊",
+    "lang": "zh-CN",
+    "reportErrors": [],
+    "chartCount": 5,
+    "charts": [
+      "chart-monthly",
+      "chart-heatmap",
+      "chart-hourly",
+      "chart-weekday",
+      "chart-types"
+    ],
+    "wordCount": 30,
+    "calendarDays": 365,
+    "heatmapCells": 2,
+    "highlights": 6,
+    "contacts": 10,
+    "groups": 6,
+    "speakerCards": 3,
+    "legendItems": 15,
+    "emojiItems": 10,
+    "stickerItems": 8,
+    "navTargets": [
+      {
+        "href": "#highlights",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#overview",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#time",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#relations",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#content",
+        "exists": true,
+        "hidden": false
+      },
+      {
+        "href": "#method",
+        "exists": true,
+        "hidden": false
+      }
+    ],
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "scrollHeight": 15373,
+    "innerWidth": 390,
+    "bodyTextLength": 6648,
+    "wordCloudWords": 30,
+    "hasEcharts": true,
+    "echartsVersion": "6.1.0",
+    "calendarHintHidden": false,
+    "calendarScrollWidth": 499,
+    "calendarClientWidth": 321,
+    "monthlyDataZoom": 2,
+    "monthlySeries": 3,
+    "headingCounts": {
+      "H1": 1,
+      "H2": 6,
+      "H3": 22,
+      "H4": 19
+    },
+    "overflowingElements": [
+      {
+        "tag": "DIV",
+        "id": "calendar",
+        "cls": "calendar",
+        "right": 534,
+        "width": 499
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__months",
+        "right": 534,
+        "width": 477
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 428,
+        "width": 21
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 473,
+        "width": 21
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 509,
+        "width": 21
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__body",
+        "right": 534,
+        "width": 499
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__grid",
+        "right": 534,
+        "width": 475
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--0",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--4",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--3",
+        "right": 399,
+        "width": 7
+      }
+    ],
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "requests": [
+      "file:///C:/Users/example/AppData/Local/Temp/weanalyse-report-verify-5ww9wcsb/report.html"
+    ],
+    "externalRequests": []
+  },
+  "tiny": {
+    "scrollWidth": 360,
+    "clientWidth": 360,
+    "chartCount": 5,
+    "reportErrors": [],
+    "wordCount": 30,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  "reducedMotion": {
+    "errors": [],
+    "charts": 5,
+    "pageErrors": []
+  },
+  "ok": true
+}

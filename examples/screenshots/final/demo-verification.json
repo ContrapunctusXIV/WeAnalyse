@@ -1,0 +1,301 @@
+{
+  "report": "C:\\Users\\example\\AppData\\Local\\Temp\\weanalyse-qa\\demo-clean\\demo.html",
+  "url": "file:///C:/Users/example/AppData/Local/Temp/weanalyse-qa/demo-clean/demo.html",
+  "prefix": "demo",
+  "desktop": {
+    "title": "我的微信数据报告 · WeAnalyse 年度特刊",
+    "lang": "zh-CN",
+    "reportErrors": [],
+    "chartCount": 5,
+    "charts": [
+      "chart-monthly",
+      "chart-heatmap",
+      "chart-hourly",
+      "chart-weekday",
+      "chart-types"
+    ],
+    "hasEcharts": true,
+    "echartsVersion": "6.1.0",
+    "highlights": 6,
+    "contacts": 10,
+    "groups": 6,
+    "speakerCards": 3,
+    "wordCount": 45,
+    "calendarDays": 365,
+    "navTargets": [
+      {
+        "href": "#highlights",
+        "exists": true
+      },
+      {
+        "href": "#overview",
+        "exists": true
+      },
+      {
+        "href": "#time",
+        "exists": true
+      },
+      {
+        "href": "#relations",
+        "exists": true
+      },
+      {
+        "href": "#content",
+        "exists": true
+      },
+      {
+        "href": "#method",
+        "exists": true
+      }
+    ],
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "innerWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "bodyClientWidth": 1440,
+    "scrollHeight": 11668,
+    "bodyTextLength": 8104,
+    "overflowEls": [],
+    "overflowElCount": 0,
+    "sections": [
+      "cover",
+      "highlights",
+      "overview",
+      "time",
+      "relations",
+      "content",
+      "method"
+    ],
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "requests": [
+      "file:///C:/Users/example/AppData/Local/Temp/weanalyse-qa/demo-clean/demo.html"
+    ],
+    "externalRequests": []
+  },
+  "print": {
+    "mastheadHidden": true,
+    "navHidden": true,
+    "printButtonHidden": true,
+    "footerVisible": true,
+    "scrollWidth": 1440,
+    "clientWidth": 1440
+  },
+  "mobile": {
+    "title": "我的微信数据报告 · WeAnalyse 年度特刊",
+    "lang": "zh-CN",
+    "reportErrors": [],
+    "chartCount": 5,
+    "charts": [
+      "chart-monthly",
+      "chart-heatmap",
+      "chart-hourly",
+      "chart-weekday",
+      "chart-types"
+    ],
+    "hasEcharts": true,
+    "echartsVersion": "6.1.0",
+    "highlights": 6,
+    "contacts": 10,
+    "groups": 6,
+    "speakerCards": 3,
+    "wordCount": 30,
+    "calendarDays": 365,
+    "navTargets": [
+      {
+        "href": "#highlights",
+        "exists": true
+      },
+      {
+        "href": "#overview",
+        "exists": true
+      },
+      {
+        "href": "#time",
+        "exists": true
+      },
+      {
+        "href": "#relations",
+        "exists": true
+      },
+      {
+        "href": "#content",
+        "exists": true
+      },
+      {
+        "href": "#method",
+        "exists": true
+      }
+    ],
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "innerWidth": 390,
+    "bodyScrollWidth": 390,
+    "bodyClientWidth": 390,
+    "scrollHeight": 15791,
+    "bodyTextLength": 7866,
+    "overflowEls": [
+      {
+        "tag": "DIV",
+        "id": "calendar",
+        "cls": "calendar",
+        "right": 534,
+        "width": 499
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__months",
+        "right": 534,
+        "width": 477
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 428,
+        "width": 21
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 473,
+        "width": 21
+      },
+      {
+        "tag": "SPAN",
+        "id": "",
+        "cls": "calendar__month",
+        "right": 509,
+        "width": 21
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__body",
+        "right": 534,
+        "width": 499
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "calendar__grid",
+        "right": 534,
+        "width": 475
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--3",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--2",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--2",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 399,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--2",
+        "right": 408,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--4",
+        "right": 408,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 408,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--4",
+        "right": 408,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--4",
+        "right": 408,
+        "width": 7
+      },
+      {
+        "tag": "DIV",
+        "id": "",
+        "cls": "cal-cell cal-cell--1",
+        "right": 408,
+        "width": 7
+      }
+    ],
+    "overflowElCount": 119,
+    "sections": [
+      "cover",
+      "highlights",
+      "overview",
+      "time",
+      "relations",
+      "content",
+      "method"
+    ],
+    "consoleErrors": [],
+    "consoleWarnings": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "requests": [
+      "file:///C:/Users/example/AppData/Local/Temp/weanalyse-qa/demo-clean/demo.html"
+    ],
+    "externalRequests": []
+  },
+  "ok": true
+}

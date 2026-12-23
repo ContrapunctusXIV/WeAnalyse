@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f3ed">
+  <meta name="weanalyse-token" content="%%API_TOKEN%%">
+  <meta name="description" content="WeAnalyse 本地微信聊天筛选与报告工作台">
+  <title>聊天筛选与报告 · WeAnalyse</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳到工作区</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="WeAnalyse 工作台首页">
+      <span class="brand__mark" aria-hidden="true">W</span>
+      <span><strong>WeAnalyse</strong><small>聊天筛选与报告</small></span>
+    </a>
+    <div class="topbar__right">
+      <span class="local-badge"><i aria-hidden="true"></i>仅在本机运行</span>
+      <span class="version">v2.0</span>
+    </div>
+  </header>
+
+  <main id="workspace">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__copy">
+        <p class="eyebrow">LOCAL DATA, OFFLINE REPORT <span>本地数据，离线报告</span></p>
+        <h1 id="hero-title">筛选聊天记录，<br><em>生成离线报告。</em></h1>
+        <p class="hero__lede">选择要保留的会话、日期、消息类型和收发方向，再在本机生成 HTML 统计报告。</p>
+      </div>
+      <aside class="privacy-note" aria-label="隐私说明">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6l-7-3Zm-3 9 2 2 4-5"/></svg>
+        <div><strong>聊天不会离开这台电脑</strong><p>无账号、无云端、无遥测。文件只传给本机 127.0.0.1，关闭工作台即清理临时导入。</p></div>
+      </aside>
+    </section>
+
+    <ol class="steps" aria-label="报告生成步骤">
+      <li class="step is-active" data-step-indicator="1" aria-current="step"><button type="button" data-go-step="1"><span>01</span><div><strong>导入数据</strong><small>选择来源与时间</small></div></button></li>
+      <li class="step" data-step-indicator="2"><button type="button" data-go-step="2" disabled><span>02</span><div><strong>筛选内容</strong><small>会话、类型与方向</small></div></button></li>
+      <li class="step" data-step-indicator="3"><button type="button" data-go-step="3" disabled><span>03</span><div><strong>定制报告</strong><small>章节与输出</small></div></button></li>
+    </ol>
+
+    <div class="global-message" id="global-message" role="alert" hidden></div>
+
+    <section class="panel step-panel" id="step-1" data-step-panel="1" aria-labelledby="import-title">
+      <header class="panel__head">
+        <div><p class="section-no">STEP 01 / IMPORT</p><h2 id="import-title">选择聊天记录来源</h2><p>扫描只读取数据，不会修改微信或原始导出文件。</p></div>
+        <button class="text-button" id="demo-button" type="button">没有数据？试用演示 <span aria-hidden="true">↗</span></button>
+      </header>
+      <div class="import-layout">
+        <div class="import-main">
+          <div class="segmented" role="tablist" aria-label="导入方式">
+            <button id="file-tab" type="button" role="tab" aria-selected="true" aria-controls="file-import" data-import-tab="file">选择导出文件</button>
+            <button id="path-tab" type="button" role="tab" aria-selected="false" aria-controls="path-import" data-import-tab="path">粘贴本地路径</button>
+          </div>
+          <div id="file-import" role="tabpanel" aria-labelledby="file-tab">
+            <label class="dropzone" id="dropzone" for="source-file" tabindex="0">
+              <input id="source-file" type="file" accept=".zip,.json,.csv,.tsv,.sqlite,.sqlite3,.db">
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5h14v-5"/></svg></span>
+              <strong id="dropzone-title">把聊天导出文件拖到这里</strong>
+              <p id="dropzone-subtitle">或 <u>浏览文件</u>，单个文件最大 4 GB</p>
+              <small>ZIP · JSON · CSV · TSV · SQLite</small>
+            </label>
+            <p class="field-help">多个 JSON / CSV、WIF 目录或微信 4.x 数据库，请使用“粘贴本地路径”。</p>
+          </div>
+          <div id="path-import" role="tabpanel" aria-labelledby="path-tab" hidden>
+            <label class="field-label" for="source-path">文件或目录路径</label>
+            <div class="path-field"><input id="source-path" type="text" autocomplete="off" placeholder="例如 D:\WeChatData\xwechat_files 或 D:\export\聊天.zip"><button id="path-scan-button" class="button button--dark" type="button">扫描</button></div>
+            <p class="field-help">支持导出目录、WIF、旧 iOS MM.sqlite，以及本机微信 4.x 的 xwechat_files / db_storage。</p>
+          </div>
+        </div>
+        <aside class="scan-settings" aria-labelledby="scan-settings-title">
+          <div class="subhead"><h3 id="scan-settings-title">扫描设置</h3><span>可先缩小范围</span></div>
+          <label class="field-label" for="source-format">数据格式</label>
+          <select id="source-format">
+            <option value="auto">自动识别（推荐）</option>
+            <option value="wechat4">本机微信 4.x</option>
+            <option value="wda-json">WeChatDataAnalysis JSON</option>
+            <option value="wechatmsg-csv">WeChatMsg / MemoTrace CSV</option>
+            <option value="legacy-ios">旧 iOS MM.sqlite</option>
+            <option value="weanalyse">WeAnalyse WIF</option>
+          </select>
+          <div class="date-grid">
+            <label><span class="field-label">开始日期</span><input id="date-from" type="date"></label>
+            <label><span class="field-label">结束日期</span><input id="date-to" type="date"></label>
+          </div>
+          <label class="field-label" for="timezone">时区</label>
+          <select id="timezone"><option value="Asia/Shanghai">中国标准时间 · Asia/Shanghai</option><option value="UTC">协调世界时 · UTC</option><option value="Asia/Tokyo">日本时间 · Asia/Tokyo</option><option value="America/Los_Angeles">太平洋时间 · America/Los_Angeles</option><option value="Europe/London">英国时间 · Europe/London</option></select>
+          <p class="settings-hint">留空表示不限日期。微信 4.x 建议先选一年，可显著加快扫描。</p>
+        </aside>
+      </div>
+      <div class="scan-progress" id="scan-progress" role="status" hidden><span class="spinner" aria-hidden="true"></span><div><strong id="scan-progress-title">正在扫描聊天记录…</strong><p id="scan-progress-detail">大型数据可能需要几分钟，请保持此页面打开。</p></div></div>
+      <footer class="panel__footer"><span class="footer-note">支持 5 种数据源 · 自动识别格式</span><button class="button button--primary" id="scan-button" type="button">扫描并选择内容 <span aria-hidden="true">→</span></button></footer>
+    </section>
+
+    <section class="step-panel" id="step-2" data-step-panel="2" aria-labelledby="filter-title" hidden>
+      <div class="source-strip">
+        <div class="source-strip__identity"><span class="source-icon" aria-hidden="true">✓</span><div><strong id="source-label">聊天数据</strong><p><span id="source-format-label"></span> · <span id="source-path-label"></span></p></div></div>
+        <button class="text-button" type="button" data-go-step="1">更换数据源</button>
+      </div>
+      <div class="stat-grid" aria-label="扫描结果">
+        <article><span>扫描到消息</span><strong id="stat-messages">—</strong><small>含系统消息</small></article>
+        <article><span>会话</span><strong id="stat-conversations">—</strong><small id="stat-kind-detail">好友、群聊与公众号</small></article>
+        <article><span>时间范围</span><strong class="stat-date" id="stat-dates">—</strong><small>按所选时区的自然日</small></article>
+        <article class="stat-warning"><span>疑似营销会话</span><strong id="stat-marketing">—</strong><small>仅供你确认，不会自动排除</small></article>
+      </div>
+
+      <div class="filter-layout">
+        <div class="conversation-panel">
+          <header class="panel__head panel__head--compact"><div><p class="section-no">CONVERSATIONS</p><h2 id="filter-title">选择纳入报告的会话</h2><p>勾选的会话进入报告；取消勾选即可排除。</p></div><span class="selection-counter" id="selection-counter">0 / 0 已选</span></header>
+          <div class="conversation-tools">
+            <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="conversation-search" type="search" placeholder="搜索联系人或群名" aria-label="搜索会话"></label>
+            <select id="conversation-kind" aria-label="按会话类型筛选"><option value="all">全部类型</option><option value="friend">好友</option><option value="group">群聊</option><option value="official">公众号</option><option value="unknown">未知</option></select>
+            <select id="conversation-sort" aria-label="会话排序"><option value="messages">按消息量</option><option value="recent">按最近活跃</option><option value="name">按名称</option><option value="marketing">优先看疑似营销</option></select>
+          </div>
+          <div class="bulk-tools"><div><button class="text-button" id="select-visible" type="button">勾选筛选结果</button><button class="text-button" id="unselect-visible" type="button">取消筛选结果</button></div><button class="button button--warning" id="exclude-marketing" type="button">排除疑似营销</button></div>
+          <div class="active-filter-note" id="active-filter-note" hidden></div>
+          <div class="conversation-list" id="conversation-list" aria-live="polite"></div>
+          <div class="empty-state" id="conversation-empty" hidden><strong>没有匹配的会话</strong><p>试试清空搜索词或切换会话类型。</p></div>
+          <nav class="pagination" aria-label="会话列表分页"><button class="icon-button" id="page-prev" type="button" aria-label="上一页">←</button><span id="page-label">第 1 / 1 页</span><button class="icon-button" id="page-next" type="button" aria-label="下一页">→</button></nav>
+        </div>
+        <aside class="message-filters" aria-labelledby="message-filter-title">
+          <div class="subhead"><h3 id="message-filter-title">消息级筛选</h3><span>可选</span></div>
+          <fieldset><legend>会话类型（纳入分析）</legend><div class="type-grid"><label><input type="checkbox" name="conversation-kind-filter" value="friend" checked><span>好友</span></label><label><input type="checkbox" name="conversation-kind-filter" value="group" checked><span>群聊</span></label><label><input type="checkbox" name="conversation-kind-filter" value="official" checked><span>公众号</span></label><label><input type="checkbox" name="conversation-kind-filter" value="unknown" checked><span>未知</span></label></div></fieldset>
+          <fieldset><legend>收发方向</legend><div class="lens-actions"><button class="text-button" id="lens-all" type="button">全部收发</button><button class="text-button" id="lens-self" type="button">仅本人发言</button></div><label><input type="checkbox" name="direction" value="sent" checked><span>我发出的</span></label><label><input type="checkbox" name="direction" value="received" checked><span>我收到的</span></label><label><input type="checkbox" name="direction" value="unknown" checked><span>方向未知</span></label><small>仅本人会重算全部指标；单聊会话段与响应间隔需要完整消息流，因此此时不生成。</small></fieldset>
+          <fieldset><legend>消息类型</legend><div class="type-grid" id="message-type-filters"></div></fieldset>
+          <div class="filter-explain"><strong>过滤发生在分析之前</strong><p>总消息、热词、时间分布、联系人和高光都会按保留下来的消息重新计算。</p></div>
+        </aside>
+      </div>
+      <footer class="panel__footer"><button class="button button--ghost" type="button" data-go-step="1">← 返回导入</button><a class="button button--ghost" id="open-import-reader" href="#" target="_blank" rel="noopener">查看 / 搜索导入消息</a><button class="button button--primary" id="to-report-button" type="button">确认筛选，定制报告 <span aria-hidden="true">→</span></button></footer>
+    </section>
+
+    <section class="step-panel" id="step-3" data-step-panel="3" aria-labelledby="report-title" hidden>
+      <header class="panel__head"><div><p class="section-no">STEP 03 / REPORT</p><h2 id="report-title">设置报告章节与输出</h2><p>章节可自由组合；所有图表仅使用筛选后的数据重新计算。</p></div></header>
+      <div class="report-preview-banner" id="report-preview-banner" role="status"><div><span>本次将分析</span><strong><b id="preview-messages">—</b> 条消息</strong><small><span id="preview-conversations">—</span> 个会话 · 已排除 <span id="preview-removed">—</span> 条</small></div><div class="preview-ring" id="preview-ring"><span id="preview-ratio">—</span><small>保留</small></div><button class="text-button" type="button" data-go-step="2">调整筛选</button></div>
+      <div class="report-layout">
+        <div class="report-builder">
+          <section class="builder-section" aria-labelledby="chapters-title"><div class="subhead"><h3 id="chapters-title">选择报告章节</h3><div><button class="text-button" id="sections-all" type="button">全选</button><button class="text-button" id="sections-essential" type="button">精简版</button></div></div><div class="chapter-options" id="chapter-options">
+            <label><input type="checkbox" name="section" value="cover" checked><span class="chapter-card"><b>00</b><span><strong>封面</strong><small>标题、周期与关键数字</small></span></span></label>
+            <label><input type="checkbox" name="section" value="highlights" checked><span class="chapter-card"><b>✦</b><span><strong>统计高光</strong><small>峰值、活跃时段与高频内容</small></span></span></label>
+            <label><input type="checkbox" name="section" value="overview" checked><span class="chapter-card"><b>01</b><span><strong>数据总览</strong><small>核心指标与月度趋势</small></span></span></label>
+            <label><input type="checkbox" name="section" value="time" checked><span class="chapter-card"><b>02</b><span><strong>时间节奏</strong><small>日历、时段与连续活跃</small></span></span></label>
+            <label><input type="checkbox" name="section" value="relations" checked><span class="chapter-card"><b>03</b><span><strong>人物与群聊</strong><small>联系人、群聊和发言人</small></span></span></label>
+            <label><input type="checkbox" name="section" value="content" checked><span class="chapter-card"><b>04</b><span><strong>内容统计</strong><small>热词、表情与消息构成</small></span></span></label>
+            <label><input type="checkbox" name="section" value="method" checked><span class="chapter-card"><b>05</b><span><strong>方法与隐私</strong><small>统计口径、筛选记录与提示</small></span></span></label>
+          </div><p class="field-error" id="sections-error" hidden>请至少选择一个报告章节。</p></section>
+          <section class="builder-section" aria-labelledby="detail-settings-title"><div class="subhead"><h3 id="detail-settings-title">报告参数</h3><span>标题、榜单与保存位置</span></div><div class="settings-grid">
+            <label class="settings-grid__wide"><span class="field-label">报告标题</span><input id="report-name" type="text" value="我的微信数据报告" maxlength="120"></label>
+            <label><span class="field-label">联系人 / 群聊榜单</span><div class="input-unit"><input id="top-n" type="number" min="0" max="100" value="10"><span>位</span></div></label>
+            <label><span class="field-label">热词数量</span><div class="input-unit"><input id="max-words" type="number" min="0" max="500" value="60"><span>个</span></div></label>
+            <label class="settings-grid__wide"><span class="field-label">保存位置</span><input id="output-path" type="text" value="outputs/report.html" spellcheck="false"><small class="field-help">相对路径基于启动工作台的目录；也可填写本机绝对路径。</small></label>
+          </div><label class="privacy-toggle"><input id="anonymize" type="checkbox"><span><strong>匿名化联系人、群名和发言人</strong><small>不清除正文中的个人信息，可能影响热词与文字长度；公开分享前仍需人工检查。</small></span></label></section>
+        </div>
+        <aside class="report-summary"><p class="section-no">REPORT SUMMARY</p><h3>这份报告包括</h3><div id="selected-chapters" class="selected-chapters"></div><dl><div><dt>数据窗口</dt><dd id="summary-window">—</dd></div><div><dt>分析时区</dt><dd id="summary-timezone">—</dd></div><div><dt>隐私模式</dt><dd id="summary-privacy">保留原名称</dd></div></dl><p class="report-summary__note">生成的是单个离线 HTML 文件，可随时打印或保存为 PDF。</p></aside>
+      </div>
+      <div class="generation-status" id="generation-status" role="status" hidden><span class="spinner" aria-hidden="true"></span><div><strong>正在重新计算并生成报告…</strong><p>分词和大型数据渲染可能需要一些时间。</p></div></div>
+      <div class="report-result" id="report-result" role="status" hidden><span class="result-check" aria-hidden="true">✓</span><div><p class="section-no">REPORT READY</p><h3>报告已生成</h3><p id="result-path"></p><div class="result-actions"><a class="button button--primary" id="open-report" href="#" target="_blank" rel="noopener">打开生成的报告 <span aria-hidden="true">↗</span></a><a class="button button--ghost" id="open-reader" href="#" target="_blank" rel="noopener">查看 / 搜索消息</a><button class="button button--ghost" id="regenerate-button" type="button">调整后再生成</button></div></div></div>
+      <footer class="panel__footer"><button class="button button--ghost" type="button" data-go-step="2">← 返回筛选</button><button class="button button--primary button--generate" id="generate-button" type="button"><span>生成报告</span><span aria-hidden="true">✦</span></button></footer>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span>WeAnalyse · 本地优先的微信数据分析</span><span>只描述数据，不推断情绪、人格或关系健康度</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

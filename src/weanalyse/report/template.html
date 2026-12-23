@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="WeAnalyse 2.0.0">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f2ecdf">
+<meta name="description" content="%%DESCRIPTION%%">
+<title>%%DOC_TITLE%%</title>
+<style>%%CSS%%</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="reading-progress" aria-hidden="true"><span class="reading-progress__bar" id="reading-progress-bar"></span></div>
+
+<header class="masthead" id="masthead">
+  <div class="masthead__inner">
+    <a class="brand" href="#cover" aria-label="WeAnalyse 年度特刊 · 回到封面">
+      <span class="brand__mark" aria-hidden="true">W</span>
+      <span class="brand__text"><span class="brand__name">WeAnalyse</span><span class="brand__sub">数据特刊</span></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="章节导航">%%NAV%%</nav>
+    %%READER_BUTTON%%
+    <button type="button" class="print-btn" id="btn-print" aria-label="打印本报告或保存为 PDF">
+      <svg class="print-btn__icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 8V3h10v5M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="print-btn__text">打印 / PDF</span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+%%COVER%%
+%%HIGHLIGHTS%%
+%%OVERVIEW%%
+%%TIME%%
+%%RELATIONS%%
+%%CONTENT%%
+%%METHOD%%
+</main>
+
+<details class="third-party-notices">
+  <summary>第三方许可与 NOTICE（ECharts / ZRender / d3 / tslib）</summary>
+  <pre>%%THIRD_PARTY_NOTICES%%</pre>
+</details>
+
+%%FOOTER%%
+
+<div class="tip" id="weanalyse-tip" role="tooltip" aria-hidden="true"></div>
+<noscript><div class="noscript">这份报告的可交互图表与词云需要 JavaScript。请启用 JavaScript 后刷新页面；文章与数字仍然可以阅读。</div></noscript>
+
+<script>%%ECHARTS%%</script>
+<script type="application/json" id="weanalyse-data">%%DATA%%</script>
+<script>%%JS%%</script>
+</body>
+</html>

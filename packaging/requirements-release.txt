@@ -1,0 +1,4 @@
+pyinstaller>=6.14,<7
+wechatauto-replica==1.3.0.13
+datasette==0.65.7
+uvicorn>=0.30,<1
