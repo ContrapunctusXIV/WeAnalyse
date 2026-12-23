@@ -259,7 +259,7 @@ WeAnalyse 的 `wechatmsg-csv` 适配器按 CONTRACT `2.3` 的顺序判断：
 
 ### 3.5 其他口径与注意
 
-- **时间**：`StrTime`/`时间` 形如 `YYYY-MM-DD HH:MM:SS`（也支持 `YYYY/MM/DD HH:MM:SS` 与纯 epoch）。**文本时间没有时区**，adaptor 按运行机器的本地时区解析；显示分桶用 `--timezone`（默认 `Asia/Shanghai`）。**建议在常用时区的电脑上跑**；跑完看 `inspect` 的 `start/end` 是否与预期一致。
+- **时间**：`StrTime`/`时间` 形如 `YYYY-MM-DD HH:MM:SS`（也支持 `YYYY/MM/DD HH:MM:SS` 与纯 epoch）。不带时区的文本时间按 `--timezone` 解析（默认 `Asia/Shanghai`），不依赖运行机器的时区；ISO 文本自带偏移时保留该偏移。
 - **类型**：数字（1 文字、3 图片、34 语音、42 名片、43 视频、47 表情、48 位置、49 链接、50 通话、10000/10002/1000 系统）或中文标签（文本、图片、表情包、语音、视频、文件、位置分享、分享链接、引用消息、转账、红包、系统消息、音视频通话、小程序、名片…）都能映射；未知 → `other` 并 warning。
 - **会话名**：默认取文件名（去扩展名）或 `TalkerId` 的映射；`TalkerId` 含 `@chatroom` → 群聊，否则好友；无法确定 → unknown。
 - **不要手动改 CSV 的列名顺序/删除列**：适配器按列名（不是位置）读取，但必须有时间与内容列。
@@ -453,7 +453,7 @@ weanalyse report "D:\wa-export\我的导出.zip" --from 2025-01-01 --to 2025-12-
 | `没有找到任何 Chat_ 表` | `MM.sqlite` 不是旧版聊天库；或路径只传了 `WCDB_Contact.sqlite` | 确认 `--format legacy-ios` 且文件真的是旧版 `MM.sqlite`；把两个文件放同一目录 |
 | `没有可分析的消息` / 报告为空 | 导出时只选了“当前会话”且该会话无消息；时间过滤把数据全排除了；CSV 时间列解析失败 | 先 `inspect` 看 messages 与 start/end；检查 `--from/--to`；看 `warnings` |
 | `warnings`：`无法判断收发方向…` | 新版中文 CSV 没有 `IsSender` 列，且发送人推断失败 | **优先换 WDA JSON**；或换带 `IsSender` 的旧英文 CSV；否则“发出/接收”类指标不可用 |
-| 日期差一天 / 凌晨消息跑到前一天 | `StrTime` 文本时间按本机时区解析；而 `--timezone` 又用于展示分桶 | 在常用时区（如 Asia/Shanghai）的机器上导出/运行；比较 `inspect` 的 `start/end`；显式 `--timezone Asia/Shanghai` |
+| 日期差一天 / 凌晨消息跑到前一天 | 导出文本时间的实际时区与所选分析时区不一致 | 比较 `inspect` 的 `start/end`；显式设置 `--timezone`，例如 `--timezone Asia/Shanghai` |
 | 提示缺少 `wechat4` / 需要 `wechatauto` | 没装可选依赖，或 Python 是 32 位 | 仓库根运行 `pip install -e ".[wechat4]"`；`python -c "import wechatauto"` 验证；必须用 64 位 Python |
 | 直读报「数据库无可用密钥」/ 读不到 | 微信未登录；权限与微信不一致；32 位 Python；多账号选错 | 登录微信 4.x 并保持运行；用与微信相同的 Windows 用户；给账号目录 `...\<wxid>_<后缀>`；可试 `python -m wechatauto.diagnose_keys`；仍不行回退 WDA JSON |
 | 传了 `Backup\<wxid>` 仍读不到 | Backup 只有 RMFH 元数据、不是数据库；找不到同账号 db_storage | 用同账号的 `xwechat_files\<wxid>_<后缀>\db_storage` 或 `xwechat_files` 根；Backup 只当线索 |

@@ -211,7 +211,9 @@ def _resolve_wif_input(path: Path) -> tuple[Path | None, Path | None, Path | Non
     return messages, conversations, manifest
 
 
-def load_interchange(path: str | Path, *, source_path: str | None = None) -> Dataset:
+def load_interchange(
+    path: str | Path, *, source_path: str | None = None, timezone: str = "Asia/Shanghai"
+) -> Dataset:
     """Load a WeAnalyse Interchange Format directory, CSV or manifest."""
     root = Path(path)
     if not root.exists():
@@ -268,7 +270,7 @@ def load_interchange(path: str | Path, *, source_path: str | None = None) -> Dat
 
     for row in rows:
         data = _row_dict(header, row)
-        timestamp = parse_timestamp(data.get("timestamp", ""))
+        timestamp = parse_timestamp(data.get("timestamp", ""), timezone=timezone)
         if timestamp is None:
             bad_time += 1
             continue

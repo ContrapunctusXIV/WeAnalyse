@@ -263,7 +263,9 @@ def _iter_blocks(doc: Any, stem: str) -> Iterator[tuple[dict[str, Any], list[Any
     raise ValueError("JSON 结构不是 WeChatDataAnalysis 的聊天导出")
 
 
-def _parse_document(doc: Any, stem: str) -> tuple[list[Message], dict[str, int]]:
+def _parse_document(
+    doc: Any, stem: str, *, timezone: str = "Asia/Shanghai"
+) -> tuple[list[Message], dict[str, int]]:
     """Convert one parsed JSON document into messages plus skip counters."""
     counters = {"invalid_rows": 0, "bad_time": 0, "missing_is_sent": 0, "unnamed_blocks": 0}
     messages: list[Message] = []
@@ -277,11 +279,11 @@ def _parse_document(doc: Any, stem: str) -> tuple[list[Message], dict[str, int]]
                 counters["invalid_rows"] += 1
                 continue
 
-            timestamp = parse_timestamp(raw.get("createTime"))
+            timestamp = parse_timestamp(raw.get("createTime"), timezone=timezone)
             if timestamp is None:
-                timestamp = parse_timestamp(raw.get("createTimeText"))
+                timestamp = parse_timestamp(raw.get("createTimeText"), timezone=timezone)
             if timestamp is None:
-                timestamp = parse_timestamp(raw.get("timestamp"))
+                timestamp = parse_timestamp(raw.get("timestamp"), timezone=timezone)
             if timestamp is None:
                 counters["bad_time"] += 1
                 continue
@@ -330,7 +332,9 @@ def _parse_document(doc: Any, stem: str) -> tuple[list[Message], dict[str, int]]
     return messages, counters
 
 
-def load_wda_json(path: str | Path, *, source_path: str | None = None) -> Dataset:
+def load_wda_json(
+    path: str | Path, *, source_path: str | None = None, timezone: str = "Asia/Shanghai"
+) -> Dataset:
     """Load one or more WeChatDataAnalysis JSON documents into a Dataset."""
     root = Path(path)
     if root.is_dir():
@@ -367,7 +371,7 @@ def load_wda_json(path: str | Path, *, source_path: str | None = None) -> Datase
             warnings.append(f"跳过不含有 messages/conversations 的 JSON 文件：{json_path.name}。")
             continue
         try:
-            messages, counters = _parse_document(doc, json_path.stem)
+            messages, counters = _parse_document(doc, json_path.stem, timezone=timezone)
         except ValueError as exc:
             skipped_files += 1
             warnings.append(f"跳过结构无法识别的 JSON 文件 {json_path.name}：{exc}。")

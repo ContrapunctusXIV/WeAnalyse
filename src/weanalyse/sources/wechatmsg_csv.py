@@ -33,8 +33,7 @@ are best-effort and announced in warnings.
 
 Time handling: StrTime / 时间 text (YYYY-MM-DD HH:MM:SS, YYYY/MM/DD ...) is
 preferred, then CreateTime / Timestamp epoch (s / ms / us).  Naive text times
-are interpreted in the local timezone (datetime.strptime(...).timestamp()),
-exactly like the contract states; the adapter has no timezone parameter.
+use the requested analysis timezone, not the computer's local timezone.
 """
 from __future__ import annotations
 
@@ -316,7 +315,9 @@ def _csv_kind(type_raw: str, subtype_raw: str, content: str) -> str:
     return "other"
 
 
-def load_wechatmsg_csv(path: str | Path, *, source_path: str | None = None) -> Dataset:
+def load_wechatmsg_csv(
+    path: str | Path, *, source_path: str | None = None, timezone: str = "Asia/Shanghai"
+) -> Dataset:
     """Load WeChatMsg / MemoTrace CSV export(s) into a sorted Dataset."""
     root = Path(path)
     if root.is_dir():
@@ -405,11 +406,11 @@ def load_wechatmsg_csv(path: str | Path, *, source_path: str | None = None) -> D
             timestamp = None
             time_text = table.get(row, "time_text").strip()
             if time_text:
-                timestamp = parse_timestamp(time_text)
+                timestamp = parse_timestamp(time_text, timezone=timezone)
             if timestamp is None:
                 epoch_text = table.get(row, "time_epoch").strip()
                 if epoch_text:
-                    timestamp = parse_timestamp(epoch_text)
+                    timestamp = parse_timestamp(epoch_text, timezone=timezone)
             if timestamp is None:
                 skipped_bad_time += 1
                 continue

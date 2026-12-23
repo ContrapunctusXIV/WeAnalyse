@@ -8,6 +8,7 @@ import sqlite3
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -452,7 +453,7 @@ def test_wda_json_single_chat_sender_fallback_and_time_text(tmp_path):
     assert [m.sender for m in messages] == ["我", "林夏", "林夏"]
     assert messages[1].is_self is False
     assert messages[2].is_self is None
-    assert messages[0].timestamp == int(datetime.strptime("2025-01-01 08:00:00", "%Y-%m-%d %H:%M:%S").timestamp())
+    assert messages[0].timestamp == int(datetime.strptime("2025-01-01 08:00:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("Asia/Shanghai")).timestamp())
     assert messages[1].conversation_kind == "friend"
     assert any("缺少 isSent" in w for w in dataset.warnings)
 
@@ -569,8 +570,20 @@ def test_wechatmsg_csv_old_columns(tmp_path):
     assert messages[3].kind == "transfer"
     assert messages[0].timestamp == int(datetime.strptime("2025-01-01 08:00:00", "%Y-%m-%d %H:%M:%S").timestamp())
     assert messages[4].timestamp == 1735689840
-    assert messages[5].timestamp == int(datetime.strptime("2025/01/01 08:05:00", "%Y/%m/%d %H:%M:%S").timestamp())
+    assert messages[5].timestamp == int(datetime.strptime("2025/01/01 08:05:00", "%Y/%m/%d %H:%M:%S").replace(tzinfo=ZoneInfo("Asia/Shanghai")).timestamp())
     assert dataset.warnings == []
+
+
+@pytest.mark.parametrize(("timezone", "expected"), [
+    ("Asia/Shanghai", 1735689600),
+    ("UTC", 1735718400),
+])
+def test_wechatmsg_csv_naive_time_uses_requested_timezone(tmp_path, timezone, expected):
+    path = tmp_path / "林夏.csv"
+    rows = [["1", "wxid_linxia", "1", "", "1", "1735689600", "2", "早上好", "2025-01-01 08:00:00", "林夏", "夏夏", "我"]]
+    _write_csv(path, _OLD_HEADER, rows)
+    dataset = load_dataset(path, timezone=timezone)
+    assert dataset.messages[0].timestamp == expected
 
 
 def test_wechatmsg_csv_group_and_new_chinese_columns(tmp_path):

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 from urllib.parse import quote
 
-from ..models import Dataset, Message, SourceInfo
+from ..models import Dataset, Message, SourceInfo, get_zoneinfo
 
 __all__ = [
     "SourceError",
@@ -153,20 +153,21 @@ _DATETIME_FORMATS: tuple[str, ...] = (
 )
 
 
-def parse_time_text(value: object) -> int | None:
+def parse_time_text(value: object, *, timezone: str = "Asia/Shanghai") -> int | None:
     """Parse a human timestamp to epoch seconds.
 
-    Naive datetimes are interpreted in the *local* timezone (datetime.timestamp
-    semantics), matching the contract for CSV text times and WDA createTimeText.
+    Naive datetimes use the explicit analysis timezone instead of the computer's
+    local timezone.  ISO strings carrying an offset keep that offset.
     """
     if value is None:
         return None
     text = str(value).strip()
     if not text:
         return None
+    tz = get_zoneinfo(timezone)
     for fmt in _DATETIME_FORMATS:
         try:
-            return int(datetime.strptime(text, fmt).timestamp())
+            return int(datetime.strptime(text, fmt).replace(tzinfo=tz).timestamp())
         except (ValueError, OverflowError, OSError):
             continue
     try:
@@ -174,12 +175,14 @@ def parse_time_text(value: object) -> int | None:
     except ValueError:
         return None
     try:
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=tz)
         return int(parsed.timestamp())
     except (OverflowError, OSError, ValueError):
         return None
 
 
-def parse_timestamp(value: object) -> int | None:
+def parse_timestamp(value: object, *, timezone: str = "Asia/Shanghai") -> int | None:
     """Parse an epoch (s/ms/us) or a date-time string into epoch seconds."""
     if value is None or isinstance(value, bool):
         return None
@@ -191,7 +194,7 @@ def parse_timestamp(value: object) -> int | None:
     epoch = coerce_epoch(text)
     if epoch is not None:
         return epoch
-    return parse_time_text(text)
+    return parse_time_text(text, timezone=timezone)
 
 
 _TRUE_FLAGS = frozenset({"1", "true", "t", "yes", "y", "是", "我", "自己", "self", "sent", "send"})

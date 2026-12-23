@@ -100,7 +100,7 @@ load_dataset 必须：format="auto" 时调用 detect_format；不支持/空数�
 ### 2.2 wda-json（WeChatDataAnalysis 的聊天 JSON 导出；当前主力现代来源）
 - 输入：单个 messages.json / .json、装多个 JSON 的目录、或包含它们的 .zip。
 - 顶层形如：{"schemaVersion":1, "conversation":{"username":"...","displayName":"...","isGroup":true}, "messages":[{...}]}。
-- 每条消息字段（能取到就用）：createTime (epoch s) 或 createTimeText（YYYY-MM-DD HH:MM:SS，无时区时按本地时区）；isSent；senderDisplayName / senderUsername；renderType；type；content；title；emojiMd5 等。
+- 每条消息字段（能取到就用）：createTime (epoch s) 或 createTimeText（YYYY-MM-DD HH:MM:SS，无时区时按请求的分析时区）；isSent；senderDisplayName / senderUsername；renderType；type；content；title；emojiMd5 等。
 - renderType → kind：text→text, image→image, voice→voice, video→video, emoji→sticker, link→link, location→location, card→card, call→call, file→file, transfer→transfer, redpacket→redpacket, quote→quote, applet/miniProgram→applet, chatHistory→other, system→system，其余 other / 根据中文标题兜底。
 - isSent → is_self；自己 sender 统一 "我"；群聊里他人用 senderDisplayName 或 senderUsername；单聊他人用 conversation displayName（若无 senderDisplayName）；system → sender "系统"、is_self None。
 - 会话 kind：conversation.isGroup → group；username 以 gh_ 开头 → official；username 含 @chatroom → group；否则 friend。
@@ -118,7 +118,7 @@ load_dataset 必须：format="auto" 时调用 detect_format；不支持/空数�
   - 若 IsSender 存在 → 直接使用；
   - 否则：把 发送人 与同一文件会话名相同的当对方；跨单聊文件出现、且不等于任何文件名/备注的发送人名 → 识别为「我」（取出现频次最高者，写入 warning 说明推断依据）；
   - 仍无法判断 → is_self=None，并 warning「无法判断收发方向：请在导出中保留 IsSender 列或使用 WDA JSON」。
-- 日期解析支持 YYYY-MM-DD HH:MM:SS / YYYY/MM/DD HH:MM:SS / 纯 epoch；adapter 不接收 tz：文本时间用 datetime.strptime(...).timestamp()（naive → 本地时区），在 adapter 文档说明。
+- 日期解析支持 YYYY-MM-DD HH:MM:SS / YYYY/MM/DD HH:MM:SS / 纯 epoch；adapter 接收 timezone，naive 文本时间显式附加该时区，不依赖运行机器；ISO 文本自带偏移时保留偏移。
 
 ### 2.4 weanalyse 交换格式（WIF）
 write_interchange(dataset, out_dir) 写：

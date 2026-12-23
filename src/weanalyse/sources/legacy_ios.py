@@ -295,7 +295,9 @@ def _classify_conversation(wxid: str | None) -> str:
     return "friend"
 
 
-def load_legacy_ios(path: str | Path, *, source_path: str | None = None) -> Dataset:
+def load_legacy_ios(
+    path: str | Path, *, source_path: str | None = None, timezone: str = "Asia/Shanghai"
+) -> Dataset:
     """Load a legacy iOS WeChat backup into a sorted Dataset."""
     root = Path(path)
     warnings: list[str] = []
@@ -376,7 +378,7 @@ def load_legacy_ios(path: str | Path, *, source_path: str | None = None) -> Data
                     for raw_type, raw_time, raw_message, raw_des in batch:
                         timestamp = coerce_epoch(raw_time)
                         if timestamp is None:
-                            timestamp = parse_time_text(raw_time)
+                            timestamp = parse_time_text(raw_time, timezone=timezone)
                         if timestamp is None:
                             skipped_bad_time += 1
                             continue

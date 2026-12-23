@@ -258,15 +258,15 @@ def detect_format(path: str | Path) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _dispatch(fmt: str, local_path: Path, source_path: str) -> Dataset:
+def _dispatch(fmt: str, local_path: Path, source_path: str, timezone: str) -> Dataset:
     if fmt == "legacy-ios":
-        return legacy_ios.load_legacy_ios(local_path, source_path=source_path)
+        return legacy_ios.load_legacy_ios(local_path, source_path=source_path, timezone=timezone)
     if fmt == "wda-json":
-        return wda_json.load_wda_json(local_path, source_path=source_path)
+        return wda_json.load_wda_json(local_path, source_path=source_path, timezone=timezone)
     if fmt == "wechatmsg-csv":
-        return wechatmsg_csv.load_wechatmsg_csv(local_path, source_path=source_path)
+        return wechatmsg_csv.load_wechatmsg_csv(local_path, source_path=source_path, timezone=timezone)
     if fmt == "weanalyse":
-        return interchange.load_interchange(local_path, source_path=source_path)
+        return interchange.load_interchange(local_path, source_path=source_path, timezone=timezone)
     raise SourceError(
         f"不支持的数据源格式：{fmt!r}。",
         f"下一步：format 可选 auto / {' / '.join(SUPPORTED_FORMATS)}。",
@@ -286,8 +286,8 @@ def load_dataset(
     start / end are inclusive local calendar dates (YYYY-MM-DD) in timezone.
     Only the wechat4 adapter uses them: it pushes the filter into SQL so a
     multi-million-row local database is never fully loaded.  Other adapters
-    accept and ignore the three arguments; callers still apply
-    models.filter_dataset afterwards as the shared timezone-aware fallback.
+    ignore start / end at read time; callers still apply models.filter_dataset
+    afterwards.  All adapters use timezone for naive text timestamps.
 
     Raises SourceError (never a bare sqlite3 / KeyError / JSONDecodeError) with
     a Chinese reason and a next-step hint for missing files, unsupported
@@ -341,9 +341,9 @@ def load_dataset(
                 extracted = Path(tmp) / "extracted"
                 extracted.mkdir()
                 extract_zip(candidate, extracted)
-                dataset = _dispatch(fmt, extracted, raw_path)
+                dataset = _dispatch(fmt, extracted, raw_path, timezone)
         else:
-            dataset = _dispatch(fmt, candidate, raw_path)
+            dataset = _dispatch(fmt, candidate, raw_path, timezone)
     except SourceError:
         raise
     except sqlite3.Error as exc:
