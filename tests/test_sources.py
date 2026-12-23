@@ -568,7 +568,11 @@ def test_wechatmsg_csv_old_columns(tmp_path):
     assert messages[1].is_self is False and messages[1].sender == "林夏"
     assert messages[2].kind == "image"
     assert messages[3].kind == "transfer"
-    assert messages[0].timestamp == int(datetime.strptime("2025-01-01 08:00:00", "%Y-%m-%d %H:%M:%S").timestamp())
+    assert messages[0].timestamp == int(
+        datetime.strptime("2025-01-01 08:00:00", "%Y-%m-%d %H:%M:%S").replace(
+            tzinfo=ZoneInfo("Asia/Shanghai")
+        ).timestamp()
+    )
     assert messages[4].timestamp == 1735689840
     assert messages[5].timestamp == int(datetime.strptime("2025/01/01 08:05:00", "%Y/%m/%d %H:%M:%S").replace(tzinfo=ZoneInfo("Asia/Shanghai")).timestamp())
     assert dataset.warnings == []
