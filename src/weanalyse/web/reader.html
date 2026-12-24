@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>消息阅读器 · WeAnalyse</title>
+  <link rel="stylesheet" href="/reader-static/reader.css">
+  <script src="/reader-static/reader.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#message-search">跳到消息搜索</a>
+  <div class="reader-app">
+    <aside class="conversation-panel" id="conversation-panel" aria-label="会话列表">
+      <header class="sidebar-header">
+        <div class="brand-mark" aria-hidden="true">析</div>
+        <div>
+          <h1>消息阅读器</h1>
+          <p>本地只读 · 原文留在本机</p>
+        </div>
+      </header>
+      <div class="conversation-search">
+        <label class="sr-only" for="conversation-search">搜索会话名称</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="conversation-search" type="search" placeholder="搜索会话" autocomplete="off">
+      </div>
+      <div class="list-heading" aria-hidden="true">
+        <span>会话</span><span>最近消息</span>
+      </div>
+      <p class="compact-status" id="conversation-status" role="status" aria-live="polite"></p>
+      <ul class="conversation-list" id="conversation-list"></ul>
+      <button class="more-conversations secondary-button" id="more-conversations" type="button" hidden>
+        加载更多会话
+      </button>
+      <footer class="sidebar-footer">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        数据来自当前 WeAnalyse 归档
+      </footer>
+    </aside>
+
+    <main class="chat-panel" id="chat-panel" aria-label="聊天消息">
+      <header class="chat-header">
+        <button class="icon-button back-button" id="back-to-conversations" type="button" aria-label="返回会话列表">
+          <span aria-hidden="true">←</span>
+        </button>
+        <div class="chat-avatar avatar" id="chat-avatar" aria-hidden="true">聊</div>
+        <div class="chat-heading">
+          <h2 id="chat-title" tabindex="-1">消息</h2>
+          <p id="chat-subtitle">正在读取归档…</p>
+        </div>
+        <span class="local-badge">只读</span>
+      </header>
+
+      <div class="message-tools">
+        <form class="message-search-form" id="message-search-form" role="search">
+          <label class="sr-only" for="message-search">搜索消息正文</label>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="message-search" name="q" type="search" placeholder="搜索消息正文" autocomplete="off">
+          <label class="sr-only" for="search-scope">搜索范围</label>
+          <select id="search-scope" name="scope" aria-label="搜索范围">
+            <option value="global">全部会话</option>
+            <option value="current">当前会话</option>
+          </select>
+          <button class="search-button" type="submit">搜索</button>
+        </form>
+        <div class="filter-row">
+          <div class="active-filters" id="active-filters" aria-label="当前筛选条件"></div>
+          <button class="text-button" id="clear-filters" type="button" hidden>清除筛选</button>
+        </div>
+      </div>
+
+      <section class="messages-scroll" id="messages-scroll" aria-label="消息记录" tabindex="0">
+        <button class="load-earlier secondary-button" id="load-earlier" type="button" hidden>加载更早</button>
+        <div class="message-notice" id="message-notice" role="status" aria-live="polite">
+          <div class="loading-indicator" aria-hidden="true"></div>
+          <p>正在加载最近消息…</p>
+        </div>
+        <ol class="message-list" id="message-list"></ol>
+      </section>
+    </main>
+  </div>
+  <noscript>
+    <div class="noscript-notice">此聊天界面需要 JavaScript。仍可访问 /messages/messages.json 使用 Datasette JSON。</div>
+  </noscript>
+</body>
+</html>

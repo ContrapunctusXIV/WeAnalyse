@@ -37,15 +37,18 @@ use the requested analysis timezone, not the computer's local timezone.
 """
 from __future__ import annotations
 
+import codecs
 import csv
-import io
+import hashlib
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import date, datetime, time
+from itertools import chain
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from ..models import Dataset, Message, normalize_message_kind
+from ..models import Dataset, Message, get_zoneinfo, normalize_message_kind, parse_date
 from ._common import (
     SourceError,
     clean_text,
@@ -58,6 +61,8 @@ from ._common import (
 )
 
 __all__ = ["load_wechatmsg_csv", "looks_like_wechatmsg_header", "read_csv_header"]
+
+_CSV_HEADER_READ_LIMIT = 64 * 1024
 
 # Canonical field -> header aliases (compared after _norm_header).
 _ALIASES: dict[str, tuple[str, ...]] = {
@@ -109,14 +114,16 @@ def looks_like_wechatmsg_header(header: Sequence[str]) -> bool:
     return "content" in fields and bool(fields & {"sender", "type", "time_text", "time_epoch", "talker"})
 
 
-def _decode_csv_bytes(raw: bytes) -> str:
-    try:
-        return raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
+def _decode_csv_prefix(raw: bytes) -> str:
+    """Decode a bounded prefix without rejecting a split trailing character."""
+    for encoding in ("utf-8-sig", "gb18030"):
+        decoder = codecs.getincrementaldecoder(encoding)(errors="strict")
         try:
-            return raw.decode("gb18030")
+            return decoder.decode(raw, final=False)
         except UnicodeDecodeError:
-            return raw.decode("utf-8", errors="replace")
+            pass
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    return decoder.decode(raw, final=False)
 
 
 def _sniff_delimiter(first_line: str) -> str:
@@ -128,13 +135,15 @@ def _sniff_delimiter(first_line: str) -> str:
 def read_csv_header(path: Path) -> list[str]:
     """Read only the header row of a CSV (used by detect_format)."""
     try:
-        raw = Path(path).read_bytes()
+        with Path(path).open("rb") as handle:
+            raw = handle.readline(_CSV_HEADER_READ_LIMIT)
     except OSError:
         return []
-    text = _decode_csv_bytes(raw)
-    if not text:
+    text = _decode_csv_prefix(raw)
+    lines = text.splitlines()
+    if not lines:
         return []
-    first_line = text.splitlines()[0] if text.splitlines() else ""
+    first_line = lines[0]
     delimiter = _sniff_delimiter(first_line)
     try:
         return next(csv.reader([first_line], delimiter=delimiter))
@@ -142,24 +151,79 @@ def read_csv_header(path: Path) -> list[str]:
         return []
 
 
-def _read_csv_table(path: Path) -> tuple[list[str], list[list[str]]]:
-    raw = path.read_bytes()
-    text = _decode_csv_bytes(raw)
-    if not text.strip():
-        return [], []
-    first_line = text.splitlines()[0]
-    delimiter = _sniff_delimiter(first_line)
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+def _resolve_csv_window(
+    start: str | date | None,
+    end: str | date | None,
+    timezone: str,
+) -> tuple[int | None, int | None]:
+    """Convert inclusive local calendar dates to epoch-second bounds."""
+    if start is None and end is None:
+        return None, None
+    tz = get_zoneinfo(timezone)
+    start_day = parse_date(start) if start is not None else None
+    end_day = parse_date(end) if end is not None else None
+    if start_day is not None and end_day is not None and start_day > end_day:
+        raise ValueError(f"开始日期 {start_day.isoformat()} 不能晚于结束日期 {end_day.isoformat()}。")
+    lo = int(datetime.combine(start_day, time.min, tzinfo=tz).timestamp()) if start_day is not None else None
+    hi = int(datetime.combine(end_day, time.max, tzinfo=tz).timestamp()) if end_day is not None else None
+    return lo, hi
+
+
+def _read_csv_table_encoded(
+    path: Path,
+    encoding: str,
+    *,
+    errors: str = "strict",
+    window: tuple[int | None, int | None],
+    timezone: str,
+) -> tuple[list[str], list[list[str]]]:
+    with path.open("r", encoding=encoding, errors=errors, newline="") as handle:
+        first_line = handle.readline()
+        if not first_line:
+            return [], []
+        delimiter = _sniff_delimiter(first_line)
+        reader = csv.reader(chain((first_line,), handle), delimiter=delimiter)
+        try:
+            header = next(reader)
+        except StopIteration:
+            return [], []
+
+        col_map = _build_col_map(header)
+        lo, hi = window
+        rows: list[list[str]] = []
+        for row in reader:
+            if not row or not any(str(cell).strip() for cell in row):
+                continue
+            if lo is not None or hi is not None:
+                timestamp = _row_timestamp(row, col_map, timezone)
+                if timestamp is None:
+                    rows.append(row)  # Let conversion count/report the bad-time row.
+                    continue
+                if lo is not None and timestamp < lo:
+                    continue
+                if hi is not None and timestamp > hi:
+                    continue
+            rows.append(row)
+        return header, rows
+
+
+def _read_csv_table(
+    path: Path,
+    *,
+    start: str | date | None = None,
+    end: str | date | None = None,
+    timezone: str = "Asia/Shanghai",
+) -> tuple[list[str], list[list[str]]]:
+    window = _resolve_csv_window(start, end, timezone)
     try:
-        header = next(reader)
-    except StopIteration:
-        return [], []
-    rows: list[list[str]] = []
-    for row in reader:
-        if not row or not any(str(cell).strip() for cell in row):
-            continue
-        rows.append(row)
-    return header, rows
+        return _read_csv_table_encoded(path, "utf-8-sig", window=window, timezone=timezone)
+    except UnicodeDecodeError:
+        try:
+            return _read_csv_table_encoded(path, "gb18030", window=window, timezone=timezone)
+        except UnicodeDecodeError:
+            return _read_csv_table_encoded(
+                path, "utf-8", errors="replace", window=window, timezone=timezone
+            )
 
 
 def _cell(row: Sequence[str], index: int | None) -> str:
@@ -167,6 +231,18 @@ def _cell(row: Sequence[str], index: int | None) -> str:
         return ""
     value = row[index]
     return "" if value is None else str(value)
+
+
+def _row_timestamp(row: Sequence[str], col_map: dict[str, int], timezone: str) -> int | None:
+    timestamp = None
+    time_text = _cell(row, col_map.get("time_text")).strip()
+    if time_text:
+        timestamp = parse_timestamp(time_text, timezone=timezone)
+    if timestamp is None:
+        epoch_text = _cell(row, col_map.get("time_epoch")).strip()
+        if epoch_text:
+            timestamp = parse_timestamp(epoch_text, timezone=timezone)
+    return timestamp
 
 
 @dataclass
@@ -195,8 +271,14 @@ def _most_common(values: Iterable[str]) -> str:
     return counter.most_common(1)[0][0]
 
 
-def _load_table(path: Path) -> _CsvTable | None:
-    header, rows = _read_csv_table(path)
+def _load_table(
+    path: Path,
+    *,
+    start: str | date | None = None,
+    end: str | date | None = None,
+    timezone: str = "Asia/Shanghai",
+) -> _CsvTable | None:
+    header, rows = _read_csv_table(path, start=start, end=end, timezone=timezone)
     if not header:
         return None
     col_map = _build_col_map(header)
@@ -282,6 +364,38 @@ def _conversation_name_for(table: _CsvTable) -> str:
     return stem
 
 
+def _split_aggregate_talkers(table: _CsvTable) -> list[_CsvTable]:
+    """Split one multi-conversation MemoTrace export without mixing blank IDs."""
+    if "talker" not in table.col_map:
+        return [table]
+    grouped: dict[str, list[list[str]]] = {}
+    for row in table.rows:
+        talker = table.get(row, "talker").strip()
+        grouped.setdefault(talker, []).append(row)
+    if len(grouped) <= 1:
+        return [table]
+    result = []
+    for talker, rows in grouped.items():
+        # A real TalkerId also makes _conversation_name_for prefer this chat's
+        # Remark/NickName over the generic aggregate filename (messages.csv).
+        if talker:
+            stem = talker
+        else:
+            resolved = table.path.resolve()
+            identity = str(resolved)
+            for parent in resolved.parents:
+                if parent.name == "extracted" and parent.parent.name.startswith("weanalyse_src_"):
+                    identity = resolved.relative_to(parent).as_posix()
+                    break
+            digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
+            stem = f"{table.stem}-missing-talker-{digest}"
+        result.append(_CsvTable(
+            path=table.path, stem=stem, header=table.header,
+            col_map=table.col_map, rows=rows,
+        ))
+    return result
+
+
 def _csv_kind(type_raw: str, subtype_raw: str, content: str) -> str:
     """Map a WeChatMsg Type column (numeric iOS type or Chinese label) to a kind."""
     text = str(type_raw or "").strip()
@@ -316,9 +430,14 @@ def _csv_kind(type_raw: str, subtype_raw: str, content: str) -> str:
 
 
 def load_wechatmsg_csv(
-    path: str | Path, *, source_path: str | None = None, timezone: str = "Asia/Shanghai"
+    path: str | Path,
+    *,
+    source_path: str | None = None,
+    start: str | date | None = None,
+    end: str | date | None = None,
+    timezone: str = "Asia/Shanghai",
 ) -> Dataset:
-    """Load WeChatMsg / MemoTrace CSV export(s) into a sorted Dataset."""
+    """Load CSV exports, materialising only the inclusive local-day window."""
     root = Path(path)
     if root.is_dir():
         files = sorted(
@@ -346,9 +465,10 @@ def load_wechatmsg_csv(
     warnings: list[str] = []
     tables: list[_CsvTable] = []
     skipped_files = 0
+    loaded_files = 0
     for csv_path in files:
         try:
-            table = _load_table(csv_path)
+            table = _load_table(csv_path, start=start, end=end, timezone=timezone)
         except (OSError, csv.Error, UnicodeDecodeError) as exc:
             skipped_files += 1
             warnings.append(f"跳过无法读取的 CSV 文件 {csv_path.name}：{exc}。")
@@ -357,7 +477,8 @@ def load_wechatmsg_csv(
             skipped_files += 1
             warnings.append(f"跳过缺少 WeChatMsg 列（发送人 / 类型 / 时间 / 内容）的 CSV 文件：{csv_path.name}。")
             continue
-        tables.append(table)
+        loaded_files += 1
+        tables.extend(_split_aggregate_talkers(table))
 
     if not tables:
         detail = ("；".join(warnings[:3]) + "。") if warnings else ""
@@ -403,14 +524,7 @@ def load_wechatmsg_csv(
 
     for table in tables:
         for row in table.rows:
-            timestamp = None
-            time_text = table.get(row, "time_text").strip()
-            if time_text:
-                timestamp = parse_timestamp(time_text, timezone=timezone)
-            if timestamp is None:
-                epoch_text = table.get(row, "time_epoch").strip()
-                if epoch_text:
-                    timestamp = parse_timestamp(epoch_text, timezone=timezone)
+            timestamp = _row_timestamp(row, table.col_map, timezone)
             if timestamp is None:
                 skipped_bad_time += 1
                 continue
@@ -509,7 +623,7 @@ def load_wechatmsg_csv(
         )
 
     conversations = {message.conversation_id for message in messages}
-    note = f"{len(tables)} 个 CSV 文件 · {len(conversations)} 个会话"
+    note = f"{loaded_files} 个 CSV 文件 · {len(conversations)} 个会话"
     return make_dataset(
         messages,
         format="wechatmsg-csv",

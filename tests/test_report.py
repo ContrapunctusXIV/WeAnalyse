@@ -500,12 +500,165 @@ def test_yearly_and_contact_insight_sections(sample):
         "self_initiation_share": 0.6667,
         "self_response": {"samples": 2, "median_seconds": 120, "p90_seconds": 300},
         "other_response": {"samples": 1, "median_seconds": 60, "p90_seconds": 60},
+        "messages_per_session": {"samples": 3, "median_messages": 4, "p90_messages": 8},
+        "session_span": {"samples": 3, "median_seconds": 600, "p90_seconds": 1800},
+        "two_sided_sessions": 2, "two_sided_session_share": 0.6667,
     }]
     markup = _markup_only(render_report(payload))
     assert "逐年对照" in markup and "2024" in markup and "2025" in markup
     assert "单聊深读" in markup and "3 个会话片段" in markup
     assert "你发起 66.7%（2/3）" in markup
     assert "2 分钟" in markup and "P90 · 2 次方向切换" in markup
+    assert "每段消息量中位" in markup and "4 条" in markup
+    assert "片段首末跨度中位" in markup and "10 分钟" in markup
+    assert "观察到双向消息的片段" in markup and "66.7% · 2/3" in markup
+
+
+def test_extended_session_group_and_personal_sections(sample):
+    payload = copy.deepcopy(sample)
+    payload["meta"]["reader"] = {"url": "http://127.0.0.1:8765/reader/report/abc"}
+    payload["time"]["conversation_sessions"] = {
+        "count": 2,
+        "messages_per_session": {"samples": 2, "median_messages": 3, "p90_messages": 5},
+        "span": {"samples": 2, "median_seconds": 60, "p90_seconds": 120},
+        "single_message_sessions": 0,
+        "single_message_session_share": 0.0,
+        "most_active": {
+            "conversation": "林夏", "kind": "friend", "messages": 5, "sent": 2, "received": 3,
+            "start_timestamp": 1735689600, "end_timestamp": 1735689720,
+            "start": "2025-01-01T08:00:00+08:00", "end": "2025-01-01T08:02:00+08:00",
+            "span_seconds": 120, "left_censored": True, "reader_ref": "session-ref",
+        },
+    }
+    payload["relations"]["group_overview"] = {
+        "groups": 1, "groups_with_self_messages": 1, "self_participation_share": 1.0,
+    }
+    payload["relations"]["top_groups"][0].update({
+        "self_share": 0.25, "top_speakers_count": 4, "top_speakers_share": 0.8,
+    })
+    payload["content"]["self_text"] = {
+        "messages": 4, "length": {"samples": 4, "median_characters": 8, "p90_characters": 20},
+        "question_messages": 1, "question_share": 0.25,
+    }
+    payload["content"]["other_text"] = {
+        "messages": 6, "length": {"samples": 6, "median_characters": 10, "p90_characters": 30},
+        "question_messages": 2, "question_share": 0.3333,
+    }
+    payload["content"]["self_top_words"] = [{"word": "公园", "count": 3, "share": 0.5}]
+    payload["content"]["self_word_tokens_total"] = 6
+    markup = _markup_only(render_report(payload))
+    assert "对话片段" in markup and "观察到的片段" in markup
+    assert "消息最多的一段" in markup
+    assert "查看这一段消息" in markup
+    assert "conversation_ref__exact=session-ref" in markup
+    assert "timestamp__gte=1735689600" in markup and "timestamp__lte=1735689720" in markup
+    assert "kind__not=system" in markup
+    assert "_sort=timestamp" in markup and "&amp;sort=timestamp" not in markup
+    assert "首个观察片段" in markup
+    assert "有本人发言记录的群 1/1（100.0%）" in markup
+    assert "本人发言 25.0%" in markup and "前 4 位已知发言人合计 80.0%" in markup
+    assert "本人文字习惯" in markup and "本人单条长度中位" in markup
+    assert "本人含问号文字" in markup and "25.0%" in markup
+    assert "direction__exact=sent" in markup and "kind__exact=text" in markup
+
+
+def test_small_counts_render_playful_metrics_and_exact_sticker_link(sample):
+    payload = copy.deepcopy(sample)
+    payload["meta"]["reader"] = {"url": "http://127.0.0.1:8765/reader/report/abc"}
+    payload["relations"]["quick_responses"] = {
+        "threshold_seconds": 10,
+        "self": {"samples": 10, "within_threshold": 5, "share": 0.5},
+        "other": {"samples": 8, "within_threshold": 6, "share": 0.75},
+    }
+    payload["content"]["small_counts"] = {
+        "laughter": {
+            "self": {"characters": 7, "messages": 3, "runs": 3, "longest_run": 4,
+                     "common_runs": [{"length": 2, "count": 6}]},
+            "other": {"characters": 3, "messages": 2, "runs": 2, "longest_run": 2, "common_runs": []},
+        },
+        "sticker_streak": {
+            "conversation": "林夏", "kind": "friend", "messages": 3, "sent": 2, "received": 1,
+            "start_timestamp": 100, "end_timestamp": 220,
+            "start": "2025-01-01T08:00:00+08:00", "end": "2025-01-01T08:02:00+08:00",
+            "span_seconds": 120, "reader_ref": "sticker-ref", "reader_range_unambiguous": True,
+        },
+        "same_calendar_day": {
+            "month": 12, "day": 24, "years_with_messages": 3, "messages": 20,
+            "peak_year": 2025, "peak_year_messages": 9,
+        },
+    }
+    markup = _markup_only(render_report(payload))
+    assert "一些小数据" in markup and "「哈」字连发" in markup
+    assert "本人累计 7 个“哈”" in markup and "2 个哈 × 6 次" in markup
+    assert "10 秒内回复" in markup and "本人 5 / 10 次" in markup and "对方 75.0%" in markup
+    assert "最长表情连发" in markup and "查看这段表情" in markup
+    assert "conversation_ref__exact=sticker-ref" in markup
+    assert "kind__exact=sticker" in markup and "_sort=timestamp" in markup
+    assert "同为 12 月 24 日" in markup and "3" in markup and "2025" in markup
+
+
+def test_empty_extended_metrics_are_omitted_without_fake_zeroes(sample):
+    payload = copy.deepcopy(sample)
+    payload["time"]["conversation_sessions"] = {}
+    markup = _markup_only(render_report(payload))
+    assert "对话片段" not in markup
+    assert "本人文字习惯" not in markup
+    assert "一些小数据" not in markup
+
+
+@pytest.mark.parametrize(("self_samples", "other_samples"), [(0, 2), (2, 0)])
+def test_quick_response_cards_distinguish_missing_samples_from_zero(sample, self_samples, other_samples):
+    payload = copy.deepcopy(sample)
+    payload["relations"]["quick_responses"] = {
+        "threshold_seconds": 10,
+        "self": {"samples": self_samples, "within_threshold": 1 if self_samples else 0, "share": 0.5 if self_samples else 0.0},
+        "other": {"samples": other_samples, "within_threshold": 1 if other_samples else 0, "share": 0.5 if other_samples else 0.0},
+    }
+    payload["content"]["small_counts"] = {}
+    markup = _markup_only(render_report(payload))
+    card = markup.split('<section class="small-counts"', 1)[1].split("</section>", 1)[0]
+    assert "0 / 0" not in card
+    if self_samples == 0:
+        assert "本人 暂无有效样本" in card and "<strong>—</strong>" in card
+    else:
+        assert "对方 暂无有效样本" in card
+
+
+def test_ambiguous_names_do_not_fall_back_to_mixed_conversation_links(sample):
+    payload = copy.deepcopy(sample)
+    payload["meta"]["reader"] = {"url": "http://127.0.0.1:8765/reader/report/abc"}
+    payload["time"]["conversation_sessions"] = {
+        "count": 1,
+        "messages_per_session": {"samples": 1, "median_messages": 2, "p90_messages": 2},
+        "span": {"samples": 1, "median_seconds": 60, "p90_seconds": 60},
+        "single_message_sessions": 0, "single_message_session_share": 0.0,
+        "most_active": {
+            "conversation": "同名联系人", "kind": "friend", "messages": 2, "sent": 1, "received": 1,
+            "start_timestamp": 100, "end_timestamp": 160,
+            "start": "2025-01-01T08:00:00+08:00", "end": "2025-01-01T08:01:00+08:00",
+            "span_seconds": 60, "left_censored": True,
+        },
+    }
+    payload["relations"]["contact_insights"] = [{
+        "name": "同名联系人", "sessions": 1, "self_initiated_sessions": 0, "other_initiated_sessions": 0,
+        "self_response": {"samples": 0, "median_seconds": None, "p90_seconds": None},
+        "other_response": {"samples": 0, "median_seconds": None, "p90_seconds": None},
+    }]
+    payload["content"]["small_counts"] = {"sticker_streak": {
+        "conversation": "同名联系人", "kind": "friend", "messages": 2, "sent": 1, "received": 1,
+        "start_timestamp": 100, "end_timestamp": 160,
+        "start": "2025-01-01T08:00:00+08:00", "end": "2025-01-01T08:01:00+08:00",
+        "span_seconds": 60, "reader_range_unambiguous": False,
+    }}
+    markup = _markup_only(render_report(payload))
+    session = markup.split('<section class="session-insights"', 1)[1].split("</section>", 1)[0]
+    contact = markup.split('<section class="speakers contact-insights"', 1)[1].split("</section>", 1)[0]
+    small = markup.split('<section class="small-counts"', 1)[1].split("</section>", 1)[0]
+    assert "查看这一段消息" not in session and "conversation__exact" not in session
+    assert '<a class="contact__reader"' not in contact and "conversation__exact" not in contact
+    assert '<a class="contact__reader"' not in small and "查看这段表情" not in small
+    assert "同秒存在其他表情片段" in small
+    assert "conversation__exact=" not in markup
 
 
 def test_reader_links_use_opaque_references_and_escape_queries(sample):
@@ -520,6 +673,44 @@ def test_reader_links_use_opaque_references_and_escape_queries(sample):
     assert "text__contains=" in html
     assert "wxid_friend" not in html
     assert "report.reader.sqlite" in html
+
+
+def test_longest_chat_streak_card_and_reader_range(sample):
+    payload = copy.deepcopy(sample)
+    payload["meta"]["reader"] = {"url": "http://127.0.0.1:8765/messages/messages"}
+    payload["relations"]["longest_chat_streak"] = {
+        "name": "林夏", "kind": "friend", "start": "2025-01-02", "end": "2025-01-05",
+        "days": 4, "messages": 18, "reader_ref": "opaque-streak-ref",
+    }
+    markup = _markup_only(render_report(payload, sections=["relations"]))
+    assert 'class="chat-streak"' in markup
+    assert "最长连续聊天的人" in markup and "连续 <b>4</b> 天" in markup
+    assert "2025 年 1 月 2 日 – 2025 年 1 月 5 日" in markup
+    assert "18 条非系统消息" in markup
+    assert "conversation_ref__exact=opaque-streak-ref" in markup
+    assert "timestamp__gte=1735747200" in markup
+    assert "timestamp__lte=1736092799" in markup
+    assert "kind__not=system" in markup
+
+
+def test_longest_chat_streak_reader_range_includes_repeated_dst_hour(sample):
+    payload = copy.deepcopy(sample)
+    payload["meta"]["timezone"] = "America/Santiago"
+    payload["meta"]["reader"] = {"url": "http://127.0.0.1:8765/messages/messages"}
+    payload["relations"]["longest_chat_streak"] = {
+        "name": "林夏", "kind": "friend", "start": "2025-04-05", "end": "2025-04-05",
+        "days": 1, "messages": 2, "reader_ref": "opaque-streak-ref",
+    }
+    markup = _markup_only(render_report(payload, sections=["relations"]))
+    # 2025-04-05 23:30:00-04:00 is 1743910200, after the first fold=0
+    # 23:59:59-03:00. The next local midnight includes that repeated hour.
+    repeated_23_30 = 1743910200
+    end_match = re.search(r"timestamp__lte=(\d+)", markup)
+    assert end_match is not None
+    end_ts = int(end_match.group(1))
+    assert end_ts == 1743911999
+    assert repeated_23_30 <= end_ts
+    assert "timestamp__lte=1743908399" not in markup
 
 
 def test_unreadable_sticker_names_are_not_rendered(sample):
@@ -821,3 +1012,56 @@ def test_browser_year_ring_distinguishes_short_full_and_ytd_windows(tmp_path, sa
             assert page.locator(".year-ring__center-small").text_content() == expected
         assert errors == []
         browser.close()
+
+
+@pytest.mark.skipif(not _browser_available(), reason="system Chrome / Playwright not available")
+def test_browser_contact_insight_labels_never_collapse_to_20px(tmp_path, sample):
+    from playwright.sync_api import sync_playwright
+
+    payload = copy.deepcopy(sample)
+    payload["relations"]["contact_insights"] = [{
+        "name": "林夏", "sessions": 3, "self_initiated_sessions": 2, "other_initiated_sessions": 1,
+        "self_initiation_share": 0.6667,
+        "self_response": {"samples": 2, "median_seconds": 120, "p90_seconds": 300},
+        "other_response": {"samples": 1, "median_seconds": 60, "p90_seconds": 60},
+        "messages_per_session": {"samples": 3, "median_messages": 4, "p90_messages": 8},
+        "session_span": {"samples": 3, "median_seconds": 600, "p90_seconds": 1800},
+        "two_sided_sessions": 2, "two_sided_session_share": 0.6667,
+    }]
+    path = write_report(payload, tmp_path / "contact-layout.html", sections=["time", "relations"])
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=str(CHROME), headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+            page.goto(path.as_uri(), wait_until="load")
+            page.wait_for_function("() => !!window.__weanalyseReport")
+            page.wait_for_timeout(500)
+            for width in (1440, 1024, 800, 720, 390, 360, 320):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.wait_for_timeout(180)
+                rows = page.evaluate(
+                    """() => Array.from(document.querySelectorAll('.insight-card .streak-list__item')).map(row => {
+                        const label = row.querySelector('.streak-list__range');
+                        const range = document.createRange();
+                        range.selectNodeContents(label);
+                        return {
+                            firstTrack: parseFloat(getComputedStyle(row).gridTemplateColumns.split(' ')[0]),
+                            labelWidth: label.getBoundingClientRect().width,
+                            labelLines: range.getClientRects().length,
+                        };
+                    })"""
+                )
+                assert rows, width
+                assert all(row["firstTrack"] > 80 and row["labelWidth"] > 80 for row in rows), (width, rows)
+                assert all(row["labelLines"] == 1 for row in rows), (width, rows)
+                assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"), width
+            legacy_columns = page.evaluate(
+                """() => {
+                    const row = document.querySelector('.time-fact .streak-list__item');
+                    return row ? getComputedStyle(row).gridTemplateColumns.split(' ') : [];
+                }"""
+            )
+            assert len(legacy_columns) == 3 and float(legacy_columns[0].removesuffix("px")) == 20
+            assert page.evaluate("() => window.__weanalyseReport.errors") == []
+        finally:
+            browser.close()

@@ -10,6 +10,9 @@ datas = [
     ('../src/weanalyse/web/index.html', 'weanalyse/web'),
     ('../src/weanalyse/web/app.css', 'weanalyse/web'),
     ('../src/weanalyse/web/app.js', 'weanalyse/web'),
+    ('../src/weanalyse/web/reader.html', 'weanalyse/web'),
+    ('../src/weanalyse/web/reader.css', 'weanalyse/web'),
+    ('../src/weanalyse/web/reader.js', 'weanalyse/web'),
 ]
 datas += copy_metadata('wechatauto-replica')
 datas += copy_metadata('jieba')

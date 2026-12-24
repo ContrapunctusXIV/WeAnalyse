@@ -19,11 +19,12 @@ import html
 import json
 import math
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
+from .. import __version__
 from ..models import get_zoneinfo
 
 __all__ = [
@@ -571,7 +572,7 @@ def _nav_html(p: dict, sections: tuple[str, ...] | None = None) -> str:
 def _footer_html(p: dict, sections: tuple[str, ...] | None = None) -> str:
     selected = REPORT_SECTIONS if sections is None else sections
     meta = _dict(p.get("meta"))
-    generator = _text(meta.get("generator")).strip() or "WeAnalyse 2.0.0"
+    generator = _text(meta.get("generator")).strip() or f"WeAnalyse {__version__}"
     generated_at = _text(meta.get("generated_at")).strip()
     meta_line = _esc(generator)
     if generated_at:
@@ -857,6 +858,8 @@ def _highlights_html(p: dict) -> str:
         parts.append("</article>")
         cards.append("".join(parts))
     grid_class = "highlights__grid highlights__grid--editorial" if editorial else "highlights__grid"
+    if count == 7:
+        grid_class += " highlights__grid--seven"
     return f"""
 <section class="highlights" id="highlights" aria-labelledby="highlights-title">
   <div class="wrap">
@@ -1431,6 +1434,84 @@ def _weekday_figure_html(p: dict) -> str:
 """
 
 
+def _moment_label(value: Any) -> str:
+    try:
+        moment = datetime.fromisoformat(_text(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return f"{moment.year} 年 {moment.month} 月 {moment.day} 日 {moment.hour:02d}:{moment.minute:02d}"
+
+
+def _conversation_sessions_html(p: dict) -> str:
+    data = _dict(_dict(p.get("time")).get("conversation_sessions"))
+    count = _int(data.get("count"), 0)
+    if count <= 0:
+        return ""
+    messages = _dict(data.get("messages_per_session"))
+    span = _dict(data.get("span"))
+    single = _int(data.get("single_message_sessions"), 0)
+    median_messages = _num(messages.get("median_messages"))
+    stats = [
+        ("观察到的片段", f"{_fmt_int(count)} 段", "同一会话内相邻消息超过 6 小时才切段"),
+        ("每段消息量中位", (f"{_fmt_num(median_messages)} 条" if median_messages is not None else "—"),
+         f"P90 {_fmt_num(messages.get('p90_messages'))} 条 · {_int(messages.get('samples'), 0)} 个样本"),
+        ("首末跨度中位", _seconds_label(span.get("median_seconds")),
+         f"P90 {_seconds_label(span.get('p90_seconds'))} · 不是持续聊天时长"),
+        ("单消息片段", f"{_fmt_int(single)} 段", f"占全部观察片段 {_pct(data.get('single_message_session_share'))}"),
+    ]
+    stats_html = "".join(
+        f'<div><dt>{_esc(label)}</dt><dd>{_esc(value)}</dd><small>{_esc(note)}</small></div>'
+        for label, value, note in stats
+    )
+    peak = _dict(data.get("most_active"))
+    peak_html = '<p class="empty-note">没有可展示的对话片段峰值。</p>'
+    if peak:
+        name = _text(peak.get("conversation")).strip() or "未命名会话"
+        reader_link = (
+            _reader_url(
+                p,
+                conversation_ref__exact=peak.get("reader_ref"),
+                timestamp__gte=peak.get("start_timestamp"),
+                timestamp__lte=peak.get("end_timestamp"),
+                kind__not="system",
+                _sort="timestamp",
+            )
+            if peak.get("reader_ref") else ""
+        )
+        name_html = (
+            f'<a class="contact__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(name)}</a>'
+            if reader_link else _esc(name)
+        )
+        start = _moment_label(peak.get("start"))
+        end = _moment_label(peak.get("end"))
+        censor_note = (
+            '<p class="time-fact__note">这是该会话在统计窗口内的首个观察片段，起点可能被导入窗口截断。</p>'
+            if peak.get("left_censored") else ""
+        )
+        peak_html = f"""
+          <p class="speaker-card__index">MOST ACTIVE SEGMENT</p>
+          <p class="time-fact__label">消息最多的一段</p>
+          <h4 class="speaker-card__title">{name_html}</h4>
+          <p class="session-card__peak"><strong>{_fmt_int(peak.get('messages'))}</strong><span>条消息</span></p>
+          <p class="time-fact__sub">{_esc(start)}<br>至 {_esc(end)}</p>
+          <p class="time-fact__note">发出 {_fmt_int(peak.get('sent'))} · 收到 {_fmt_int(peak.get('received'))} · 首末跨度 {_seconds_label(peak.get('span_seconds'))}</p>
+          {censor_note}
+          {f'<a class="session-card__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">查看这一段消息</a>' if reader_link else ''}
+        """
+    return f"""
+    <section class="session-insights" aria-labelledby="session-insights-title">
+      <header class="subhead">
+        <div><h3 id="session-insights-title">对话片段</h3><p class="subhead__en">CONVERSATION SEGMENTS</p></div>
+        <p class="subhead__note">同一会话内相邻消息超过 6 小时才切段；片段跨度不等于持续在线或聊天时长</p>
+      </header>
+      <div class="session-grid">
+        <article class="speaker-card session-card"><dl class="session-metrics">{stats_html}</dl></article>
+        <article class="speaker-card session-card session-card--peak">{peak_html}</article>
+      </div>
+    </section>
+    """
+
+
 def _time_html(p: dict) -> str:
     return f"""
 <section class="chapter chapter--time" id="time" aria-labelledby="time-title">
@@ -1438,6 +1519,7 @@ def _time_html(p: dict) -> str:
     {_chapter_head("time", "02", "TIME", "时间", "日子是怎样流过的", _time_lede(p))}
     {_calendar_html(p)}
     {_time_facts_html(p)}
+    {_conversation_sessions_html(p)}
     {_heatmap_html(p)}
     <div class="chart-pair">
       {_hourly_figure_html(p)}
@@ -1563,11 +1645,9 @@ def _contacts_html(p: dict) -> str:
     rows: list[str] = []
     for index, contact in enumerate(contacts):
         name = _text(contact.get("name")).strip() or "未命名"
-        reader_link = _reader_url(
-            p,
-            conversation_ref__exact=contact.get("reader_ref"),
-            conversation__exact=None if contact.get("reader_ref") else name,
-            conversation_kind__exact="friend",
+        reader_link = (
+            _reader_url(p, conversation_ref__exact=contact.get("reader_ref"))
+            if contact.get("reader_ref") else ""
         )
         name_html = (
             f'<a class="contact__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(name)}</a>'
@@ -1620,14 +1700,19 @@ def _groups_html(p: dict) -> str:
     </section>"""
     max_messages = max((_num(item.get("messages")) or 0.0) for item in groups) or 1.0
     total = _total_messages(p)
+    overview = _dict(_dict(p.get("relations")).get("group_overview"))
+    group_total = _int(overview.get("groups"), 0)
+    group_with_self = _int(overview.get("groups_with_self_messages"), 0)
+    overview_note = (
+        f"有本人发言记录的群 {group_with_self}/{group_total}（{_pct(overview.get('self_participation_share'))}）"
+        if group_total else ""
+    )
     rows: list[str] = []
     for index, group in enumerate(groups):
         name = _text(group.get("name")).strip() or "未命名群聊"
-        reader_link = _reader_url(
-            p,
-            conversation_ref__exact=group.get("reader_ref"),
-            conversation__exact=None if group.get("reader_ref") else name,
-            conversation_kind__exact="group",
+        reader_link = (
+            _reader_url(p, conversation_ref__exact=group.get("reader_ref"))
+            if group.get("reader_ref") else ""
         )
         name_html = (
             f'<a class="group__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(name)}</a>'
@@ -1646,6 +1731,13 @@ def _groups_html(p: dict) -> str:
         meta.append(f"活跃 {active} 天")
         if last:
             meta.append(f"最近 {_date_label(last, True)}")
+        self_share = _num(group.get("self_share"))
+        if self_share is not None:
+            meta.append(f"本人发言 {_pct(self_share)}")
+        top_speakers_share = _num(group.get("top_speakers_share"))
+        top_speakers_count = _int(group.get("top_speakers_count"), 0)
+        if top_speakers_share is not None and top_speakers_count:
+            meta.append(f"前 {top_speakers_count} 位已知发言人合计 {_pct(top_speakers_share)}")
         tip_bits = [name, f"{_fmt_int(messages)} 条", f"占总消息 {_pct(share)}"]
         if participants is not None:
             tip_bits.append(f"{_fmt_int(participants)} 位已知发言人")
@@ -1665,7 +1757,7 @@ def _groups_html(p: dict) -> str:
     <section class="relations-block relations-block--groups" aria-labelledby="groups-title">
       <header class="subhead">
         <div><h3 id="groups-title">群聊现场</h3><p class="subhead__en">TOP GROUPS</p></div>
-        <p class="subhead__note">按群内非系统消息数排序</p>
+        <p class="subhead__note">按群内非系统消息数排序{_esc(' · ' + overview_note if overview_note else '')}；占比只描述当前筛选记录</p>
       </header>
       <ol class="group-list" aria-label="最活跃的群聊排行">{"".join(rows)}</ol>
     </section>
@@ -1694,6 +1786,16 @@ def _contact_insights_html(p: dict) -> str:
     cards = []
     for index, row in enumerate(rows):
         name = _text(row.get("name")).strip() or "未命名联系人"
+        # A name is not a unique key: same-name contacts would otherwise be
+        # combined into one misleading deep link when reader_ref is withheld.
+        reader_link = (
+            _reader_url(p, conversation_ref__exact=row.get("reader_ref"))
+            if row.get("reader_ref") else ""
+        )
+        name_html = (
+            f'<a class="contact__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(name)}</a>'
+            if reader_link else _esc(name)
+        )
         self_started = _int(row.get("self_initiated_sessions"), 0)
         other_started = _int(row.get("other_initiated_sessions"), 0)
         known = self_started + other_started
@@ -1711,19 +1813,45 @@ def _contact_insights_html(p: dict) -> str:
                 f'<li class="streak-list__item"><span class="streak-list__range">P90 · {samples} 次方向切换</span>'
                 f'<span class="streak-list__days">{p90}</span></li>'
             )
+        context_lines = []
+        session_messages = _dict(row.get("messages_per_session"))
+        session_span = _dict(row.get("session_span"))
+        if session_messages:
+            median_messages = _num(session_messages.get("median_messages"))
+            context_lines.append(
+                '<li class="streak-list__item"><span class="streak-list__range">每段消息量中位</span>'
+                f'<span class="streak-list__days">{_fmt_num(median_messages) if median_messages is not None else "—"} 条</span></li>'
+            )
+        if session_span:
+            context_lines.append(
+                '<li class="streak-list__item"><span class="streak-list__range">片段首末跨度中位</span>'
+                f'<span class="streak-list__days">{_seconds_label(session_span.get("median_seconds"))}</span></li>'
+            )
+        if "two_sided_sessions" in row:
+            two_sided = _int(row.get("two_sided_sessions"), 0)
+            session_count = _int(row.get("sessions"), 0)
+            context_lines.append(
+                '<li class="streak-list__item"><span class="streak-list__range">观察到双向消息的片段</span>'
+                f'<span class="streak-list__days">{_pct(row.get("two_sided_session_share"))} · {two_sided}/{session_count}</span></li>'
+            )
+        context_html = (
+            f'<p class="insight-card__label">片段结构</p><ol class="streak-list">{"".join(context_lines)}</ol>'
+            if context_lines else ""
+        )
         cards.append(
             '<article class="speaker-card insight-card">'
             f'<header class="speaker-card__head"><p class="speaker-card__index">单聊 {index + 1:02d}</p>'
-            f'<h4 class="speaker-card__title">{_esc(name)}</h4>'
+            f'<h4 class="speaker-card__title">{name_html}</h4>'
             f'<p class="speaker-card__total">{_fmt_int(row.get("sessions"))} 个会话片段 · {initiation}</p></header>'
             f'<ol class="streak-list">{"".join(response_lines)}</ol>'
+            f'{context_html}'
             '</article>'
         )
     return f"""
     <section class="speakers contact-insights" aria-labelledby="contact-insights-title">
       <header class="subhead">
         <div><h3 id="contact-insights-title">单聊深读</h3><p class="subhead__en">CONVERSATION CONTEXT</p></div>
-        <p class="subhead__note">连续 6 小时无消息则切分新片段；回复是方向切换间隔，不是已读回执</p>
+        <p class="subhead__note">连续 6 小时无消息则切分新片段；回复是方向切换间隔，双向片段也不是回复率或关系评价</p>
       </header>
       <div class="speaker-grid">{"".join(cards)}</div>
     </section>"""
@@ -1799,12 +1927,53 @@ def _relation_totals_html(p: dict) -> str:
     )
 
 
+def _chat_streak_html(p: dict) -> str:
+    streak = _dict(_dict(p.get("relations")).get("longest_chat_streak"))
+    name = _text(streak.get("name")).strip()
+    days = _int(streak.get("days"), 0)
+    start, end = _as_date(streak.get("start")), _as_date(streak.get("end"))
+    if not name or days <= 0 or start is None or end is None:
+        return ""
+    reader_link = ""
+    if streak.get("reader_ref"):
+        try:
+            tz = get_zoneinfo(_text(_dict(p.get("meta")).get("timezone")).strip() or "Asia/Shanghai")
+            start_ts = int(datetime(start.year, start.month, start.day, tzinfo=tz).timestamp())
+            # The next local day's first instant includes both sides of a DST
+            # fold; a wall-clock 23:59:59 with fold=0 can miss the repeated hour.
+            end_start = datetime(end.year, end.month, end.day, tzinfo=tz)
+            end_ts = int((end_start + timedelta(days=1)).timestamp()) - 1
+            reader_link = _reader_url(
+                p,
+                conversation_ref__exact=streak.get("reader_ref"),
+                timestamp__gte=start_ts,
+                timestamp__lte=end_ts,
+                kind__not="system",
+                _sort="timestamp",
+            )
+        except (ValueError, OverflowError, OSError):
+            reader_link = ""
+    link_html = (
+        f'<a class="chat-streak__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">查看这段聊天 <span aria-hidden="true">↗</span></a>'
+        if reader_link else ""
+    )
+    date_range = _range_label(start.isoformat(), end.isoformat(), True)
+    return f"""
+    <aside class="chat-streak" aria-labelledby="chat-streak-title">
+      <div class="chat-streak__heading"><p>LONGEST CHAT STREAK</p><h3 id="chat-streak-title">最长连续聊天的人</h3></div>
+      <div class="chat-streak__person"><strong>{_esc(name)}</strong><span>连续 <b>{days}</b> 天</span></div>
+      <div class="chat-streak__detail"><p>{_esc(date_range)} · 段内 {_fmt_int(streak.get('messages'))} 条非系统消息</p>
+        <small>当天至少有 1 条消息即计入连续，不要求双方当天都发言。</small>{link_html}</div>
+    </aside>"""
+
+
 def _relations_html(p: dict) -> str:
     return f"""
 <section class="chapter chapter--relations" id="relations" aria-labelledby="relations-title">
   <div class="wrap">
     {_chapter_head("relations", "03", "RELATIONS", "关系", "消息去了谁那里", _relations_lede(p))}
     {_relation_totals_html(p)}
+    {_chat_streak_html(p)}
     <div class="relations__split">
       {_contacts_html(p)}
       {_groups_html(p)}
@@ -1865,11 +2034,11 @@ def _type_rows(p: dict) -> list[dict]:
     return rows
 
 
-def _word_rows(p: dict) -> list[dict]:
+def _word_rows(p: dict, *, items_key: str = "top_words", total_key: str = "word_tokens_total") -> list[dict]:
     content = _dict(p.get("content"))
-    total_tokens = _num(content.get("word_tokens_total")) or 0.0
+    total_tokens = _num(content.get(total_key)) or 0.0
     rows: list[dict] = []
-    for item in _list(content.get("top_words")):
+    for item in _list(content.get(items_key)):
         if not isinstance(item, dict):
             continue
         word = _text(item.get("word")).strip()
@@ -2049,6 +2218,160 @@ def _words_figure_html(p: dict) -> str:
 """
 
 
+def _personal_text_html(p: dict) -> str:
+    content = _dict(p.get("content"))
+    words = _word_rows(p, items_key="self_top_words", total_key="self_word_tokens_total")[:8]
+    if "self_text" not in content and not words:
+        return ""
+    self_text = _dict(content.get("self_text"))
+    other_text = _dict(content.get("other_text"))
+    self_length = _dict(self_text.get("length"))
+    other_length = _dict(other_text.get("length"))
+    self_median = _num(self_length.get("median_characters"))
+    other_median = _num(other_length.get("median_characters"))
+    self_question_share = _num(self_text.get("question_share"))
+    stats = [
+        ("本人文字消息", f"{_fmt_int(self_text.get('messages'))} 条", "只统计 is_self=True"),
+        ("本人单条长度中位", f"{_fmt_num(self_median)} 字" if self_median is not None else "—",
+         f"P90 {_fmt_num(self_length.get('p90_characters'))} 字" if self_length else "暂无本人文字样本"),
+        ("他人单条长度中位", f"{_fmt_num(other_median)} 字" if other_median is not None else "—",
+         f"{_fmt_int(other_text.get('messages'))} 条他人文字"),
+        ("本人含问号文字", _pct(self_question_share) if self_question_share is not None else "—",
+         f"{_fmt_int(self_text.get('question_messages'))} 条 · 只按 ? / ？ 字符，不判断语义"),
+    ]
+    stats_html = "".join(
+        f'<div><dt>{_esc(label)}</dt><dd>{_esc(value)}</dd><small>{_esc(note)}</small></div>'
+        for label, value, note in stats
+    )
+    if words:
+        max_count = max(row["count"] for row in words) or 1
+        word_rows = []
+        for index, row in enumerate(words):
+            reader_link = _reader_url(
+                p, text__contains=row["word"], direction__exact="sent", kind__exact="text"
+            )
+            word_html = (
+                f'<a class="word-item__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(row["word"])}</a>'
+                if reader_link else _esc(row["word"])
+            )
+            word_rows.append(
+                f'<li class="word-item"><span class="word-item__no" aria-hidden="true">{index + 1:02d}</span>'
+                f'<span class="word-item__word">{word_html}</span>'
+                f'<span class="word-item__track" aria-hidden="true"><i style="width:{_bar(row["count"], max_count):.2f}%"></i></span>'
+                f'<span class="word-item__count">{_fmt_int(row["count"])}</span>'
+                f'<span class="word-item__share">{_pct(row["share"])}</span></li>'
+            )
+        words_html = f'<ol class="word-list personal-word-list" aria-label="本人常用词前 {len(words)} 名">{"".join(word_rows)}</ol>'
+    else:
+        words_html = '<p class="empty-note">本人文字经过分词与停用词过滤后，没有可排行的词。</p>'
+    return f"""
+    <figure class="figure figure--personal-text" id="personal-text-figure">
+      <header class="figure__head">
+        <div class="figure__heading">
+          <p class="figure__kicker">YOUR TEXT</p>
+          <h3 class="figure__title" id="personal-text-title">本人文字习惯</h3>
+          <p class="figure__lede">与包含所有人的热词分开，只看本人发出的文字。长度按字符数计算，问号不代表语义提问。</p>
+        </div>
+        <p class="figure__stat">{_fmt_int(content.get('self_word_tokens_total'))}<span>个本人有效词</span></p>
+      </header>
+      <div class="personal-text-layout"><dl class="personal-text-stats">{stats_html}</dl>{words_html}</div>
+      <figcaption class="figure__caption">本人常用词可直接跳转到“本人 + 文字 + 关键词”的消息筛选；他人长度仅作同批数据的描述性对照。</figcaption>
+    </figure>
+    """
+
+
+def _small_counts_html(p: dict) -> str:
+    content = _dict(p.get("content"))
+    small = _dict(content.get("small_counts"))
+    cards: list[str] = []
+
+    laughter = _dict(small.get("laughter"))
+    self_ha = _dict(laughter.get("self"))
+    other_ha = _dict(laughter.get("other"))
+    if _int(self_ha.get("runs"), 0) or _int(other_ha.get("runs"), 0):
+        common = "；".join(
+            f"{_fmt_int(row.get('length'))} 个哈 × {_fmt_int(row.get('count'))} 次"
+            for row in _list(self_ha.get("common_runs"))[:3] if isinstance(row, dict)
+        ) or "没有本人连发样本"
+        cards.append(f"""
+        <article class="speaker-card fun-card">
+          <p class="speaker-card__index">LITERAL HA</p><h4 class="speaker-card__title">「哈」字连发</h4>
+          <p class="fun-card__value"><strong>{_fmt_int(self_ha.get('longest_run'))}</strong><span>个哈 · 本人最长</span></p>
+          <p class="time-fact__sub">本人累计 {_fmt_int(self_ha.get('characters'))} 个“哈”，见于 {_fmt_int(self_ha.get('messages'))} 条文字。</p>
+          <p class="time-fact__note">{_esc(common)}；非本人共 {_fmt_int(other_ha.get('characters'))} 个。只数字符，不推测情绪。</p>
+        </article>""")
+
+    quick = _dict(_dict(p.get("relations")).get("quick_responses"))
+    self_quick = _dict(quick.get("self"))
+    other_quick = _dict(quick.get("other"))
+    if _int(self_quick.get("samples"), 0) or _int(other_quick.get("samples"), 0):
+        self_samples = _int(self_quick.get("samples"), 0)
+        other_samples = _int(other_quick.get("samples"), 0)
+        self_summary = (
+            f"{_fmt_int(self_quick.get('within_threshold'))} / {_fmt_int(self_samples)} 次"
+            if self_samples else "暂无有效样本"
+        )
+        other_summary = (
+            f"{_pct(other_quick.get('share'))}（{_fmt_int(other_quick.get('within_threshold'))} / {_fmt_int(other_samples)}）"
+            if other_samples else "暂无有效样本"
+        )
+        cards.append(f"""
+        <article class="speaker-card fun-card">
+          <p class="speaker-card__index">UNDER 10 SECONDS</p><h4 class="speaker-card__title">10 秒内回复</h4>
+          <p class="fun-card__value"><strong>{_pct(self_quick.get('share')) if self_samples else '—'}</strong><span>本人可见回复样本</span></p>
+          <p class="time-fact__sub">本人 {self_summary}；对方 {other_summary}。</p>
+          <p class="time-fact__note">覆盖全部单聊，沿用同片段方向切换口径；同秒顺序不明确不计，不是已读回执。</p>
+        </article>""")
+
+    streak = _dict(small.get("sticker_streak"))
+    if _int(streak.get("messages"), 0) >= 2:
+        name = _text(streak.get("conversation")).strip() or "未命名会话"
+        can_link = bool(streak.get("reader_ref")) and streak.get("reader_range_unambiguous") is True
+        reader_link = (
+            _reader_url(
+                p, conversation_ref__exact=streak.get("reader_ref"),
+                timestamp__gte=streak.get("start_timestamp"), timestamp__lte=streak.get("end_timestamp"),
+                kind__exact="sticker", _sort="timestamp",
+            )
+            if can_link else ""
+        )
+        name_html = (
+            f'<a class="contact__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">{_esc(name)}</a>'
+            if reader_link else _esc(name)
+        )
+        cards.append(f"""
+        <article class="speaker-card fun-card">
+          <p class="speaker-card__index">STICKER STREAK</p><h4 class="speaker-card__title">最长表情连发</h4>
+          <p class="fun-card__value"><strong>{_fmt_int(streak.get('messages'))}</strong><span>条连续表情消息</span></p>
+          <p class="time-fact__sub">{name_html}</p>
+          <p class="time-fact__note">{_esc(_moment_label(streak.get('start')))} 至 {_esc(_moment_label(streak.get('end')))}；发出 {_fmt_int(streak.get('sent'))} · 收到 {_fmt_int(streak.get('received'))}。</p>
+          {'<p class="time-fact__note">同秒存在其他表情片段，为避免混查不提供范围链接。</p>' if streak.get('reader_range_unambiguous') is False else ''}
+          {f'<a class="session-card__reader" href="{_esc(reader_link)}" target="_blank" rel="noopener">查看这段表情</a>' if reader_link else ''}
+        </article>""")
+
+    same_day = _dict(small.get("same_calendar_day"))
+    if same_day:
+        cards.append(f"""
+        <article class="speaker-card fun-card">
+          <p class="speaker-card__index">SAME MONTH &amp; DAY</p><h4 class="speaker-card__title">同为 {_fmt_int(same_day.get('month'))} 月 {_fmt_int(same_day.get('day'))} 日</h4>
+          <p class="fun-card__value"><strong>{_fmt_int(same_day.get('years_with_messages'))}</strong><span>个年份有消息</span></p>
+          <p class="time-fact__sub">这些同月同日合计 {_fmt_int(same_day.get('messages'))} 条。</p>
+          <p class="time-fact__note">其中 {_fmt_int(same_day.get('peak_year'))} 年最多，为 {_fmt_int(same_day.get('peak_year_messages'))} 条；按报告生成日匹配。</p>
+        </article>""")
+
+    if not cards:
+        return ""
+    return f"""
+    <section class="small-counts" aria-labelledby="small-counts-title">
+      <header class="subhead">
+        <div><h3 id="small-counts-title">一些小数据</h3><p class="subhead__en">SMALL COUNTS</p></div>
+        <p class="subhead__note">只看明确的字符、时间与消息类型；不把字符频率解释成情绪或关系</p>
+      </header>
+      <div class="small-counts__grid">{"".join(cards)}</div>
+    </section>
+    """
+
+
 def _emoji_html(p: dict) -> str:
     emojis = _emoji_rows(p)
     if not emojis:
@@ -2137,7 +2460,9 @@ def _content_html(p: dict) -> str:
     {_chapter_head("content", "04", "CONTENT", "内容", "我们聊了些什么", _content_lede(p))}
     {_types_figure_html(p)}
     {_words_figure_html(p)}
+    {_personal_text_html(p)}
     {duo}
+    {_small_counts_html(p)}
   </div>
 </section>
 """
@@ -2170,7 +2495,7 @@ def _method_html(p: dict) -> str:
     source_format = _text(source.get("format")).strip() or "—"
     timezone = _text(meta.get("timezone")).strip() or "—"
     generated_at = _text(meta.get("generated_at")).strip() or "—"
-    generator = _text(meta.get("generator")).strip() or "WeAnalyse 2.0.0"
+    generator = _text(meta.get("generator")).strip() or f"WeAnalyse {__version__}"
     schema_version = _text(p.get("schema_version")).strip() or "1"
     anonymized = meta.get("anonymized") is True
     reader = _dict(meta.get("reader"))

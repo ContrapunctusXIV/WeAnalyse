@@ -38,7 +38,7 @@ def _ds(messages: list[Message]) -> Dataset:
 
 
 def test_version():
-    assert weanalyse.__version__ == "2.0.0"
+    assert weanalyse.__version__ == "2.1.0"
 
 
 def test_kind_constants_are_consistent():

@@ -1,6 +1,6 @@
 # 从微信聊天记录到 WeAnalyse 报告：2025–2026 数据源指南
 
-> 适用版本：WeAnalyse 2.0.0 · 最后更新：**2026-12-23**
+> 适用版本：WeAnalyse 2.1.0 · 最后更新：**2026-12-24**
 > 这份指南回答一件事：**怎样把自己的微信聊天记录，变成 WeAnalyse 能读的文件。**
 > 配套：[research.md](./research.md)（为什么这样设计）、[CONTRACT.md](./CONTRACT.md)（五种格式的权威定义）。
 > **2026-12-23 更新**：新增“直接读本机微信 4.x”（`wechat4`，见 1.5 节）——Windows 微信 4.x 的**首选**；有导出文件或直读不可用时用 `wda-json`（见 2 节）。
@@ -255,7 +255,8 @@ WeAnalyse 的 `wechatmsg-csv` 适配器按 CONTRACT `2.3` 的顺序判断：
   weanalyse inspect "D:\exports\wechatmsg-csv"
   weanalyse report  "D:\exports\wechatmsg-csv" --from 2025-01-01 --to 2025-12-31 --out 年度报告.html
   ~~~
-- 单个 CSV 也可以直接传；每个文件应当是一个会话。
+- 单个 CSV 也可以直接传：既支持“一文件一会话”，也支持 MemoTrace 的单个 `messages.csv` 汇总文件；后者会按每一行的 `TalkerId` 拆分会话，空 ID 单独保留。
+- 大型 CSV 使用 `--from/--to` 时会在读取阶段流式过滤目标本地日窗口，不会先把整份文件读成一个大字符串。
 
 ### 3.5 其他口径与注意
 

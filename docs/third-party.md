@@ -16,8 +16,8 @@
 
 | 组件 | 用途 | 许可与分发 |
 | --- | --- | --- |
-| Datasette 0.65.7 | companion SQLite 的表格、过滤、搜索、行页面与 JSON API | [Apache-2.0](https://github.com/simonw/datasette/blob/main/LICENSE)；作为本机服务运行，不复制其源码到 WeAnalyse |
-| Uvicorn | 承载 Datasette ASGI 应用，绑定回环地址并管理生命周期 | 随 Release 收集上游许可；版本见 `build-info.json` 与 `THIRD_PARTY_NOTICES.txt` |
+| Datasette 0.65.7 | 保留 companion SQLite 的兼容表格、行页面与 JSON API；默认 IM 界面由 WeAnalyse 提供 | [Apache-2.0](https://github.com/simonw/datasette/blob/main/LICENSE)；作为本机服务运行，不复制其源码到 WeAnalyse |
+| Uvicorn | 承载阅读器 ASGI wrapper 与 Datasette 应用，绑定回环地址并管理生命周期 | 随 Release 收集上游许可；版本见 `build-info.json` 与 `THIRD_PARTY_NOTICES.txt` |
 | wechatauto-replica 1.3.0.13 | 可选 Windows 微信 4.x 数据库直读 | 完整版精确钉版并单独验收；上游及传递依赖许可见 Release `licenses/` |
 
 ### Apache ECharts 6.1.0

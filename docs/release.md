@@ -19,7 +19,7 @@
 scripts\build_release.ps1
 ```
 
-脚本创建隔离的 `.venv-release`，安装 `.[wechat4]` 与 PyInstaller，构建 `dist/WeAnalyse/`，运行冻结版 `--version` 和 Demo 冒烟测试，最后生成 ZIP 与 SHA-256。已有环境也可手动执行：
+脚本创建隔离的 `.venv-release`，安装 `.[wechat4]` 与 PyInstaller，构建 `dist/WeAnalyse/`，运行冻结版 `--version`、IM 阅读器资源检查和 Demo 冒烟测试，最后生成 ZIP 与 SHA-256。已有环境也可手动执行：
 
 ```powershell
 python -m pip install -e ".[dev,wechat4]" -r packaging\requirements-release.txt
@@ -32,7 +32,7 @@ python scripts\build_release.py
 
 - `WeAnalyse.exe`：无参数时启动工作台，有参数时调用原 CLI。
 - Python、jieba、报告资源、工作台资源、ECharts、微信 4.x 可选直读依赖及原生 DLL。
-- Datasette 0.65.7 与 Uvicorn：本地消息表格、过滤、搜索和行深链；只绑定回环地址，不挂目录或任意 SQL。
+- Datasette 0.65.7 与 Uvicorn：承载轻量 IM 阅读器及兼容的 JSON / 行页面；只绑定回环地址，不挂目录或任意 SQL。
 - `START_HERE.txt`、`README.md`、`data-sources.md`、`third-party.md`。
 - `LICENSE`、`licenses/`、`THIRD_PARTY_NOTICES.txt`、`build-info.json`。
 

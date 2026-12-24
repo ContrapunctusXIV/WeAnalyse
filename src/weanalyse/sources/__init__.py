@@ -258,13 +258,23 @@ def detect_format(path: str | Path) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _dispatch(fmt: str, local_path: Path, source_path: str, timezone: str) -> Dataset:
+def _dispatch(
+    fmt: str,
+    local_path: Path,
+    source_path: str,
+    timezone: str,
+    *,
+    start: str | date | None = None,
+    end: str | date | None = None,
+) -> Dataset:
     if fmt == "legacy-ios":
         return legacy_ios.load_legacy_ios(local_path, source_path=source_path, timezone=timezone)
     if fmt == "wda-json":
         return wda_json.load_wda_json(local_path, source_path=source_path, timezone=timezone)
     if fmt == "wechatmsg-csv":
-        return wechatmsg_csv.load_wechatmsg_csv(local_path, source_path=source_path, timezone=timezone)
+        return wechatmsg_csv.load_wechatmsg_csv(
+            local_path, source_path=source_path, start=start, end=end, timezone=timezone
+        )
     if fmt == "weanalyse":
         return interchange.load_interchange(local_path, source_path=source_path, timezone=timezone)
     raise SourceError(
@@ -284,10 +294,11 @@ def load_dataset(
     """Load any supported WeChat export into a normalized Dataset.
 
     start / end are inclusive local calendar dates (YYYY-MM-DD) in timezone.
-    Only the wechat4 adapter uses them: it pushes the filter into SQL so a
-    multi-million-row local database is never fully loaded.  Other adapters
-    ignore start / end at read time; callers still apply models.filter_dataset
-    afterwards.  All adapters use timezone for naive text timestamps.
+    The wechat4 adapter pushes the filter into SQL, and wechatmsg-csv applies it
+    while streaming rows so large exports only materialise the requested window.
+    Other adapters ignore start / end at read time; callers still apply
+    models.filter_dataset afterwards.  All adapters use timezone for naive text
+    timestamps.
 
     Raises SourceError (never a bare sqlite3 / KeyError / JSONDecodeError) with
     a Chinese reason and a next-step hint for missing files, unsupported
@@ -341,9 +352,9 @@ def load_dataset(
                 extracted = Path(tmp) / "extracted"
                 extracted.mkdir()
                 extract_zip(candidate, extracted)
-                dataset = _dispatch(fmt, extracted, raw_path, timezone)
+                dataset = _dispatch(fmt, extracted, raw_path, timezone, start=start, end=end)
         else:
-            dataset = _dispatch(fmt, candidate, raw_path, timezone)
+            dataset = _dispatch(fmt, candidate, raw_path, timezone, start=start, end=end)
     except SourceError:
         raise
     except sqlite3.Error as exc:

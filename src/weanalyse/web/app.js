@@ -23,6 +23,7 @@ const state = {
   preview: null,
   busy: false,
   toastTimer: null,
+  saveTimer: null,
 };
 
 function element(tag, className, text) {
@@ -138,6 +139,7 @@ function uploadAndInspect(file) {
 }
 
 async function scan() {
+  if (state.busy) return;
   clearError();
   try {
     validateWindow();
@@ -166,6 +168,7 @@ async function scan() {
 }
 
 async function loadDemo() {
+  if (state.busy) return;
   clearError();
   try {
     setBusy(true, "正在准备虚构演示数据…", "不会读取你的真实聊天记录。");
@@ -181,10 +184,61 @@ function conversationId(row) {
   return String(row.id ?? row.conversation_id);
 }
 
+function updatePersistence(status = {}) {
+  const enabled = Boolean(status.enabled);
+  $$(".clear-workspace-button").forEach((button) => { button.hidden = !enabled; });
+  const cache = $("#cache-status");
+  cache.classList.toggle("is-saved", Boolean(status.saved_at && !status.error));
+  if (status.error) cache.textContent = "缓存未保存";
+  else if (status.saved_at) cache.textContent = "已保存到本机";
+  else cache.textContent = enabled ? "导入后自动保存" : "";
+  cache.title = status.error || (status.path ? `本机缓存：${status.path}` : "");
+}
+
+function applySavedState(saved = {}, restored = false) {
+  const imported = saved.import || {};
+  if (imported.source) $("#source-path").value = imported.source;
+  if (imported.format) $("#source-format").value = imported.format;
+  $("#date-from").value = imported.start || "";
+  $("#date-to").value = imported.end || "";
+  if (restored && state.session) $("#timezone").value = state.session.timezone || "Asia/Shanghai";
+  const selection = saved.selection || {};
+  if (Object.keys(selection).length) {
+    const excluded = new Set(selection.exclude_conversation_ids || []);
+    const included = new Set(selection.include_conversation_ids || []);
+    state.selected = new Set(state.session.inventory.map(conversationId).filter((id) => (
+      !excluded.has(id) && (!included.size || included.has(id))
+    )));
+    const applyChecks = (name, values) => {
+      if (!Array.isArray(values) || !values.length) return;
+      const allowed = new Set(values);
+      $$(`input[name=${name}]`).forEach((input) => { input.checked = allowed.has(input.value); });
+    };
+    applyChecks("direction", selection.directions);
+    applyChecks("message-kind", selection.message_kinds);
+    applyChecks("conversation-kind-filter", selection.conversation_kinds);
+  }
+  if (restored) {
+    const report = saved.report || {};
+    if (report.title) $("#report-name").value = report.title;
+    if (report.output) $("#output-path").value = report.output;
+    if (report.top_n !== undefined) $("#top-n").value = report.top_n;
+    if (report.max_words !== undefined) $("#max-words").value = report.max_words;
+    if (Array.isArray(report.sections) && report.sections.length) {
+      const sections = new Set(report.sections);
+      $$("input[name=section]").forEach((input) => { input.checked = sections.has(input.value); });
+    }
+    $("#anonymize").checked = Boolean(report.anonymize);
+    updateReportSummary();
+  }
+}
+
 function handleImported(result) {
   state.session = result;
   $("#open-import-reader").href = `/reader/import/${result.session_id}`;
   state.selected = new Set(result.inventory.map(conversationId));
+  applySavedState(result.saved_state, Boolean(result.restored));
+  updatePersistence(result.persistence);
   state.page = 1;
   state.preview = null;
   $("#source-label").textContent = result.source.label || "聊天数据";
@@ -203,7 +257,46 @@ function handleImported(result) {
   $("#report-result").hidden = true;
   renderConversations();
   goStep(2);
-  if (result.warnings && result.warnings.length) toast(`扫描完成，有 ${result.warnings.length} 条数据质量提示，将写入报告。`);
+  if (result.restored) toast(`已恢复 ${formatNumber(result.messages)} 条本机缓存消息，无需重新扫描。`);
+  else if (result.warnings && result.warnings.length) toast(`扫描完成，有 ${result.warnings.length} 条数据质量提示，将写入报告。`);
+}
+
+function scheduleStateSave() {
+  if (!state.session || !state.session.persistence?.enabled) return;
+  window.clearTimeout(state.saveTimer);
+  state.saveTimer = window.setTimeout(() => {
+    try {
+      const selection = buildSelection();
+      api("/api/workspace/state", { json: { session_id: state.session.session_id, state: { selection } } })
+        .then((result) => updatePersistence(result.persistence)).catch(() => {});
+    } catch { /* Incomplete filter selections are not persisted. */ }
+  }, 500);
+}
+
+async function restoreWorkspace() {
+  try {
+    const result = await api("/api/workspace", { json: {} });
+    updatePersistence(result.persistence);
+    if (result.session && !state.session) handleImported(result.session);
+    if (result.persistence?.error) showError(new Error(result.persistence.error));
+  } catch (error) {
+    showError(error);
+  }
+}
+
+async function clearWorkspace() {
+  if (state.busy) return;
+  if (!window.confirm("只清除 WeAnalyse 保存的本机工作区缓存，不会删除原始微信、MemoTrace 或已生成报告。继续吗？")) return;
+  try {
+    const result = await api("/api/workspace/clear", { json: {} });
+    state.session = null;
+    state.selected.clear();
+    state.preview = null;
+    updatePersistence(result.persistence);
+    $("#report-result").hidden = true;
+    goStep(1);
+    toast("本机工作区缓存已清除。");
+  } catch (error) { showError(error); }
 }
 
 function goStep(step) {
@@ -349,6 +442,7 @@ function setVisibleSelection(checked) {
   });
   state.preview = null;
   renderConversations();
+  scheduleStateSave();
 }
 
 function buildSelection() {
@@ -369,6 +463,7 @@ function buildSelection() {
 }
 
 async function prepareReport() {
+  if (state.busy) return;
   clearError();
   try {
     const selection = buildSelection();
@@ -404,6 +499,7 @@ function updateReportSummary() {
 }
 
 async function generateReport() {
+  if (state.busy) return;
   clearError();
   try {
     const sections = selectedSections();
@@ -453,7 +549,7 @@ function setFile(file) {
   clearError();
 }
 
-function initialize() {
+async function initialize() {
   const typeContainer = $("#message-type-filters");
   MESSAGE_TYPES.forEach(([value, label]) => {
     const wrapper = element("label");
@@ -471,6 +567,7 @@ function initialize() {
   $("#path-scan-button").addEventListener("click", scan);
   $("#source-path").addEventListener("keydown", (event) => { if (event.key === "Enter") scan(); });
   $("#demo-button").addEventListener("click", loadDemo);
+  $$(".clear-workspace-button").forEach((button) => button.addEventListener("click", clearWorkspace));
   $("#source-file").addEventListener("change", (event) => setFile(event.target.files[0]));
   const dropzone = $("#dropzone");
   ["dragenter", "dragover"].forEach((name) => dropzone.addEventListener(name, (event) => { event.preventDefault(); dropzone.classList.add("is-dragging"); }));
@@ -486,6 +583,7 @@ function initialize() {
     suspects.forEach((row) => state.selected.delete(conversationId(row)));
     state.preview = null;
     renderConversations();
+    scheduleStateSave();
     toast(`已取消勾选 ${suspects.length} 个疑似营销会话；可随时重新勾选。`);
   });
   $("#page-prev").addEventListener("click", () => { state.page -= 1; renderConversations(); });
@@ -498,6 +596,8 @@ function initialize() {
     $$("input[name=direction]").forEach((input) => { input.checked = input.value === "sent"; input.dispatchEvent(new Event("change")); });
   });
   typeContainer.addEventListener("change", () => { state.preview = null; });
+  $("#step-2").addEventListener("change", scheduleStateSave);
+  $("#step-3").addEventListener("change", scheduleStateSave);
 
   $("#to-report-button").addEventListener("click", prepareReport);
   $$("[data-go-step]").forEach((button) => button.addEventListener("click", () => {
@@ -512,6 +612,7 @@ function initialize() {
   $("#generate-button").addEventListener("click", generateReport);
   $("#regenerate-button").addEventListener("click", () => { $("#report-result").hidden = true; $("#report-name").focus(); });
   updateReportSummary();
+  await restoreWorkspace();
 }
 
-initialize();
+void initialize();

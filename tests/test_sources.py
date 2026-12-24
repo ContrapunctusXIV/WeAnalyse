@@ -19,6 +19,7 @@ from weanalyse.sources import (
     SourceError,
     detect_format,
     load_dataset,
+    wechatmsg_csv,
     write_interchange,
 )
 from weanalyse.sources.legacy_ios import decode_remark
@@ -578,6 +579,63 @@ def test_wechatmsg_csv_old_columns(tmp_path):
     assert dataset.warnings == []
 
 
+def test_wechatmsg_csv_single_aggregate_file_splits_every_talker(tmp_path):
+    path = tmp_path / "messages.csv"
+    rows = [
+        ["1", "wxid_a", "1", "", "0", "1735689600", "2", "甲收到", "2025-01-01 08:00:00", "阿甲", "甲", "阿甲"],
+        ["2", "wxid_a", "1", "", "1", "1735689601", "2", "甲发出", "2025-01-01 08:00:01", "阿甲", "甲", "我"],
+        ["3", "wxid_b", "1", "", "0", "1735689602", "2", "乙收到", "2025-01-01 08:00:02", "阿乙", "乙", "阿乙"],
+        ["4", "9001@chatroom", "1", "", "0", "1735689603", "2", "群消息", "2025-01-01 08:00:03", "测试群", "群", "群友"],
+        ["5", "", "1", "", "0", "1735689604", "2", "无ID", "2025-01-01 08:00:04", "", "", "某人"],
+    ]
+    _write_csv(path, _OLD_HEADER, rows)
+
+    dataset = load_dataset(path, format="wechatmsg-csv")
+    by_text = {message.text: message for message in dataset.messages}
+    assert {message.conversation_id for message in dataset.messages if message.text != "无ID"} == {
+        "wxid_a", "wxid_b", "9001@chatroom",
+    }
+    assert by_text["甲收到"].conversation_name == "阿甲"
+    assert by_text["甲发出"].is_self is True
+    assert by_text["乙收到"].conversation_name == "阿乙"
+    assert by_text["群消息"].conversation_kind == "group"
+    assert by_text["群消息"].conversation_name == "测试群"
+    assert by_text["无ID"].conversation_id.startswith("messages-missing-talker-")
+    assert dataset.source.note == "1 个 CSV 文件 · 4 个会话"
+
+
+def test_blank_talkers_from_same_named_aggregate_files_stay_separate(tmp_path):
+    for folder, text in (("a", "blank-A"), ("b", "blank-B")):
+        directory = tmp_path / folder
+        directory.mkdir()
+        _write_csv(directory / "messages.csv", _OLD_HEADER, [
+            ["1", "wxid_" + folder, "1", "", "0", "1735689600", "2", "known-" + folder, "2025-01-01 08:00:00", folder, folder, folder],
+            ["2", "", "1", "", "0", "1735689601", "2", text, "2025-01-01 08:00:01", "", "", "unknown"],
+        ])
+
+    dataset = load_dataset(tmp_path)
+    blank_ids = {message.conversation_id for message in dataset.messages if message.text.startswith("blank-")}
+    assert len(blank_ids) == 2
+    assert all("missing-talker" in conversation_id for conversation_id in blank_ids)
+
+
+def test_blank_talker_id_is_stable_across_zip_extractions(tmp_path):
+    csv_path = tmp_path / "messages.csv"
+    _write_csv(csv_path, _OLD_HEADER, [
+        ["1", "wxid_known", "1", "", "0", "1735689600", "2", "known", "2025-01-01 08:00:00", "known", "known", "known"],
+        ["2", "", "1", "", "0", "1735689601", "2", "blank", "2025-01-01 08:00:01", "", "", "unknown"],
+    ])
+    archive = tmp_path / "memo.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.write(csv_path, "nested/messages.csv")
+
+    def blank_id():
+        dataset = load_dataset(archive)
+        return next(message.conversation_id for message in dataset.messages if message.text == "blank")
+
+    assert blank_id() == blank_id()
+
+
 @pytest.mark.parametrize(("timezone", "expected"), [
     ("Asia/Shanghai", 1735689600),
     ("UTC", 1735718400),
@@ -588,6 +646,47 @@ def test_wechatmsg_csv_naive_time_uses_requested_timezone(tmp_path, timezone, ex
     _write_csv(path, _OLD_HEADER, rows)
     dataset = load_dataset(path, timezone=timezone)
     assert dataset.messages[0].timestamp == expected
+
+
+def test_wechatmsg_csv_header_reads_bounded_prefix_without_read_bytes(tmp_path, monkeypatch):
+    # End the 64 KiB prefix after the first byte of a UTF-8 character.  The
+    # incremental decoder must not mistake that incomplete tail for GB18030.
+    prefix = "\ufeff类型,发送人,时间,内容,".encode("utf-8")
+    padding_size = 64 * 1024 - len(prefix) - 1
+    path = tmp_path / "bounded.csv"
+    path.write_bytes(prefix + b"a" * padding_size + "汉".encode("utf-8") + b"\r\n")
+
+    def reject_read_bytes(*args, **kwargs):
+        raise AssertionError("read_csv_header must not read the whole file")
+
+    monkeypatch.setattr(Path, "read_bytes", reject_read_bytes)
+    header = wechatmsg_csv.read_csv_header(path)
+    assert header[:4] == ["类型", "发送人", "时间", "内容"]
+    assert header[4] == "a" * padding_size
+
+
+def test_wechatmsg_csv_streams_gb18030_quoted_newlines_and_blank_rows(tmp_path, monkeypatch):
+    path = tmp_path / "林夏.csv"
+    with path.open("w", encoding="gb18030", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(_OLD_HEADER)
+        writer.writerow(
+            ["1", "wxid_linxia", "1", "", "1", "1735689600", "2", "第一行\n第二行, 含逗号",
+             "2025-01-01 08:00:00", "林夏", "夏夏", "我"]
+        )
+        writer.writerow([])
+        writer.writerow(
+            ["2", "wxid_linxia", "1", "", "0", "1735689660", "2", "下一条",
+             "2025-01-01 08:01:00", "林夏", "夏夏", "林夏"]
+        )
+
+    def reject_read_bytes(*args, **kwargs):
+        raise AssertionError("CSV loading must not use Path.read_bytes")
+
+    monkeypatch.setattr(Path, "read_bytes", reject_read_bytes)
+    assert wechatmsg_csv.read_csv_header(path) == _OLD_HEADER
+    dataset = load_dataset(path)
+    assert [message.text for message in dataset.messages] == ["第一行\n第二行, 含逗号", "下一条"]
 
 
 def test_wechatmsg_csv_group_and_new_chinese_columns(tmp_path):
@@ -682,6 +781,43 @@ def test_wechatmsg_csv_bad_rows_and_bad_values(tmp_path):
     assert dataset.messages[1].is_self is None
     assert any("IsSender" in w for w in dataset.warnings)
     assert any("时间无法解析" in w for w in dataset.warnings)
+
+    windowed = load_dataset(tmp_path, start="2025-01-01", end="2025-01-01")
+    assert len(windowed.messages) == 2
+    assert any("时间无法解析" in warning for warning in windowed.warnings)
+
+
+def test_wechatmsg_csv_local_day_window_is_inclusive_and_passed_through_zip(tmp_path):
+    tz = ZoneInfo("Asia/Shanghai")
+    start_epoch = int(datetime(2025, 1, 1, 0, 0, 0, tzinfo=tz).timestamp())
+    end_epoch = int(datetime(2025, 1, 1, 23, 59, 59, tzinfo=tz).timestamp())
+    header = ["localId", "TalkerId", "Type", "IsSender", "CreateTime", "StrTime", "StrContent"]
+    rows = [
+        ["1", "wxid_linxia", "1", "1", str(start_epoch - 1), "", "开始前"],
+        ["2", "wxid_linxia", "1", "1", str(start_epoch), "", "起点"],
+        ["3", "wxid_linxia", "1", "0", str(end_epoch), "", "终点"],
+        ["4", "wxid_linxia", "1", "0", str(end_epoch + 1), "", "结束后"],
+    ]
+    path = tmp_path / "林夏.csv"
+    _write_csv(path, header, rows)
+
+    # No window retains the original full-load behaviour.
+    full = load_dataset(path, timezone="Asia/Shanghai")
+    assert [message.text for message in full.messages] == ["开始前", "起点", "终点", "结束后"]
+    start_only = load_dataset(path, start="2025-01-01", timezone="Asia/Shanghai")
+    assert [message.text for message in start_only.messages] == ["起点", "终点", "结束后"]
+    end_only = load_dataset(path, end="2025-01-01", timezone="Asia/Shanghai")
+    assert [message.text for message in end_only.messages] == ["开始前", "起点", "终点"]
+
+    zpath = tmp_path / "csv-window.zip"
+    with zipfile.ZipFile(zpath, "w") as archive:
+        archive.write(path, "export/林夏.csv")
+    dataset = load_dataset(
+        zpath, start="2025-01-01", end="2025-01-01", timezone="Asia/Shanghai"
+    )
+    assert [message.text for message in dataset.messages] == ["起点", "终点"]
+    assert [message.timestamp for message in dataset.messages] == [start_epoch, end_epoch]
+    assert dataset.source.path == str(zpath)
 
 
 # ---------------------------------------------------------------------------

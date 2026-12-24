@@ -6,6 +6,7 @@ import io
 import json
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -114,7 +115,76 @@ def test_workspace_preview_and_selected_report(source_dir: Path, tmp_path: Path)
         contact = payload["relations"]["top_contacts"][0]
         assert len(contact["reader_ref"]) == 24
         assert payload["conversations"][0]["reader_ref"] == contact["reader_ref"]
+        assert payload["relations"]["contact_insights"][0]["reader_ref"] == contact["reader_ref"]
+        assert payload["relations"]["longest_chat_streak"]["reader_ref"] == contact["reader_ref"]
+        assert payload["time"]["conversation_sessions"]["most_active"]["reader_ref"] == contact["reader_ref"]
         assert f"/reader/report/{result['report_id']}" in html
+    finally:
+        workspace.close()
+
+
+def test_workspace_restores_cached_dataset_and_ui_state_without_original(source_dir: Path, tmp_path: Path):
+    cache = tmp_path / "cache"
+    workspace = ImportWorkspace(state_dir=cache)
+    imported = workspace.inspect(source_dir)
+    marketing = next(row for row in imported["inventory"] if row["suspected_marketing"])
+    selection = _selection(imported, exclude_conversation_ids=[marketing["id"]])
+    workspace.preview(imported["session_id"], selection)
+    workspace.save_ui_state(imported["session_id"], {"report": {"title": "恢复后的报告", "top_n": 7}})
+    session_id = imported["session_id"]
+    workspace.close()
+    source_dir.rename(tmp_path / "original-unavailable")
+
+    restored = ImportWorkspace(state_dir=cache)
+    try:
+        current = restored.current()["session"]
+        assert current["restored"] is True
+        assert current["session_id"] == session_id
+        assert current["messages"] == 6
+        assert current["saved_state"]["selection"]["exclude_conversation_ids"] == [marketing["id"]]
+        assert current["saved_state"]["report"]["title"] == "恢复后的报告"
+        assert current["saved_state"]["report"]["top_n"] == 7
+        assert restored.preview(session_id, selection)["kept_messages"] == 3
+    finally:
+        restored.close()
+
+
+def test_new_import_and_demo_cannot_be_overwritten_by_stale_session(source_dir: Path, tmp_path: Path):
+    workspace = ImportWorkspace(state_dir=tmp_path / "cache")
+    try:
+        first = workspace.inspect(source_dir)
+        second = workspace.inspect(source_dir)
+        assert first["session_id"] != second["session_id"]
+        with pytest.raises(WebError, match="失效"):
+            workspace.save_ui_state(first["session_id"], {"report": {"title": "旧标签页"}})
+
+        demo = workspace.demo()
+        assert demo["persistence"]["enabled"] is False
+        assert workspace.current()["session"]["session_id"] == second["session_id"]
+        active_id = second["session_id"]
+    finally:
+        workspace.close()
+
+    restored = ImportWorkspace(state_dir=tmp_path / "cache")
+    try:
+        assert restored.current()["session"]["session_id"] == active_id
+    finally:
+        restored.close()
+
+
+def test_concurrent_imports_leave_live_and_disk_on_same_generation(source_dir: Path, tmp_path: Path):
+    workspace = ImportWorkspace(state_dir=tmp_path / "cache")
+    try:
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            imported = list(executor.map(lambda _: workspace.inspect(source_dir), range(8)))
+        live = workspace.current()["session"]
+        assert live["session_id"] in {row["session_id"] for row in imported}
+        loaded = workspace.store.load()
+        assert loaded is not None
+        state, dataset = loaded
+        assert state["session_id"] == live["session_id"]
+        assert len(dataset.messages) == live["messages"] == 6
+        assert workspace._persistent_sessions == {live["session_id"]}
     finally:
         workspace.close()
 
@@ -128,6 +198,39 @@ def test_workspace_combines_message_kind_and_direction(source_dir: Path):
         ))
         assert preview["kept_messages"] == 2
         assert preview["kept_conversations"] == 1
+    finally:
+        workspace.close()
+
+
+def test_workspace_withholds_reader_refs_for_same_name_conversations(tmp_path: Path):
+    root = tmp_path / "ambiguous"
+    root.mkdir()
+    for username, content in (("wxid_one", "甲"), ("wxid_two", "乙")):
+        (root / f"{username}.json").write_text(_document(
+            {"username": username, "displayName": "同名联系人", "isGroup": False},
+            [
+                {"createTime": _ts("2025-01-01 10:00:00"), "isSent": False, "renderType": "emoji", "content": "[表情]"},
+                {"createTime": _ts("2025-01-01 10:01:00"), "isSent": True, "renderType": "emoji", "content": "[表情]"},
+                {"createTime": _ts("2025-01-01 10:02:00"), "isSent": False, "renderType": "text", "content": content},
+            ],
+        ), encoding="utf-8")
+    workspace = ImportWorkspace()
+    try:
+        imported = workspace.inspect(root, format="wda-json")
+        workspace.generate(imported["session_id"], {
+            "selection": _selection(imported), "sections": ["relations"],
+            "output": str(tmp_path / "ambiguous.html"),
+        })
+        payload = _payload_from_report(tmp_path / "ambiguous.html")
+        assert len(payload["relations"]["top_contacts"]) == 2
+        assert all("reader_ref" not in row for row in payload["relations"]["top_contacts"])
+        assert all("reader_ref" not in row for row in payload["relations"]["contact_insights"])
+        assert "reader_ref" not in payload["relations"]["longest_chat_streak"]
+        assert all("reader_ref" not in row for row in payload["conversations"])
+        assert "reader_ref" not in payload["time"]["conversation_sessions"]["most_active"]
+        sticker_streak = payload["content"]["small_counts"]["sticker_streak"]
+        assert sticker_streak["messages"] == 2 and "reader_ref" not in sticker_streak
+        assert "conversation__exact=" not in (tmp_path / "ambiguous.html").read_text(encoding="utf-8")
     finally:
         workspace.close()
 
@@ -146,6 +249,9 @@ def test_workspace_self_lens_recomputes_metrics_and_disables_response_pairs(sour
         assert payload["summary"]["sent"] == 1
         assert payload["summary"]["received"] == 0
         assert payload["relations"]["contact_insights"] == []
+        assert payload["time"]["conversation_sessions"] == {}
+        assert payload["relations"]["quick_responses"] == {}
+        assert payload["content"]["small_counts"]["sticker_streak"] == {}
         assert any("本人视角" in note for note in payload["methodology"]["notes"])
         assert any("不生成 contact_insights" in note for note in payload["methodology"]["notes"])
     finally:

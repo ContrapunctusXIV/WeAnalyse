@@ -33,7 +33,7 @@
       </div>
       <aside class="privacy-note" aria-label="隐私说明">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6l-7-3Zm-3 9 2 2 4-5"/></svg>
-        <div><strong>聊天不会离开这台电脑</strong><p>无账号、无云端、无遥测。文件只传给本机 127.0.0.1，关闭工作台即清理临时导入。</p></div>
+        <div><strong>聊天不会离开这台电脑</strong><p>无账号、无云端、无遥测。临时上传关闭后清理；用于恢复的工作区快照保留在本机，可随时清除。</p></div>
       </aside>
     </section>
 
@@ -48,7 +48,7 @@
     <section class="panel step-panel" id="step-1" data-step-panel="1" aria-labelledby="import-title">
       <header class="panel__head">
         <div><p class="section-no">STEP 01 / IMPORT</p><h2 id="import-title">选择聊天记录来源</h2><p>扫描只读取数据，不会修改微信或原始导出文件。</p></div>
-        <button class="text-button" id="demo-button" type="button">没有数据？试用演示 <span aria-hidden="true">↗</span></button>
+        <div class="panel-head-actions"><button class="text-button clear-workspace-button" type="button" hidden>清除已保存工作区</button><button class="text-button" id="demo-button" type="button">没有数据？试用演示 <span aria-hidden="true">↗</span></button></div>
       </header>
       <div class="import-layout">
         <div class="import-main">
@@ -99,7 +99,7 @@
     <section class="step-panel" id="step-2" data-step-panel="2" aria-labelledby="filter-title" hidden>
       <div class="source-strip">
         <div class="source-strip__identity"><span class="source-icon" aria-hidden="true">✓</span><div><strong id="source-label">聊天数据</strong><p><span id="source-format-label"></span> · <span id="source-path-label"></span></p></div></div>
-        <button class="text-button" type="button" data-go-step="1">更换数据源</button>
+        <div class="source-strip__actions"><span class="cache-status" id="cache-status" title=""></span><button class="text-button clear-workspace-button" type="button" hidden>清除缓存</button><button class="text-button" type="button" data-go-step="1">更换数据源</button></div>
       </div>
       <div class="stat-grid" aria-label="扫描结果">
         <article><span>扫描到消息</span><strong id="stat-messages">—</strong><small>含系统消息</small></article>

@@ -1,6 +1,6 @@
 # WeAnalyse 2.0 · 架构与设计决策
 
-> 版本：2.0.0 · 维护日期：2026-12-23
+> 版本：2.1.0 · 维护日期：2026-12-24
 > 配套文档：[GOALS.md](./GOALS.md)（目标与验收）、[CONTRACT.md](./CONTRACT.md)（实现契约）、[research.md](./research.md)（证据）、
 > [data-sources.md](./data-sources.md)（数据获取）、[migration.md](./migration.md)（1.0 → 2.0）。
 
@@ -29,7 +29,7 @@
 | 「一条命令出报告」 | 统一 CLI + 同一分析/渲染管线；`demo` 一条命令跑通全链路 | `cli.py`、`demo.py` |
 | 「我的数据来源五花八门」 | 5 个适配器 + 自动格式识别；全部产出同一个 `Dataset` | `sources/` |
 | 「今年 / 2026 年 / 某段」 | 显式 `--from/--to`（含端点、按 `--timezone` 本地自然日）；不再写死 2019 | `models.filter_dataset`、CLI、`wechat4` SQL 下推 |
-| 「报告能读、能分享」 | 单文件自包含 HTML；书刊式章节；最多 6 张高光；响应式 + 打印 + a11y | `report/` |
+| 「报告能读、能分享」 | 单文件自包含 HTML；书刊式章节；最多 7 张高光；响应式 + 打印 + a11y | `report/` |
 | 「数字是怎么算的？」 | 每条口径进 `methodology.notes`；warnings 显式呈现 | `analytics.py`、报告第 05 章 |
 | 「分享不想泄露名字」 | 稳定匿名化 + `--anonymize`；报告零外链请求 | `anonymize.py`、`report/` |
 | 「旧 MM.sqlite 还能用吗？」 | 重写 `legacy-ios` 适配器，只读、参数化、表名白名单 | `sources/legacy_ios.py` |
@@ -85,7 +85,8 @@
 | `sources/_common.py` | 共享工具：时间戳归一化、文本清洗、内容特征判型、安全 zip 解压、只读 SQLite URI、`make_dataset`、`SourceError` | 不实现任一适配器的整体流程 |
 | `sources/legacy_ios.py` | 旧 iOS `MM.sqlite` + `WCDB_Contact.sqlite`；`Chat_<md5>` 表名白名单；`Des`/`Type` 映射；群聊发送者解析；联系人备注 blob 解析 | 不解密（旧库约定为明文 SQLite）|
 | `sources/wda_json.py` | WeChatDataAnalysis JSON（单文件 / 目录 / zip）；`isSent`、`renderType`、sender 回退、会话类型 | 不解析 WDA 的其它资产（朋友圈等）|
-| `sources/wechatmsg_csv.py` | WeChatMsg / MemoTrace CSV；旧英文列 + 新中文列；`IsSender` 优先，缺失时启发式并 warning | 不猜造 `is_self` |
+| `sources/wechatmsg_csv.py` | WeChatMsg / MemoTrace CSV；流式读取与本地日窗口下推；单文件多 `TalkerId` 拆分；`IsSender` 优先，缺失时启发式并 warning | 不猜造 `is_self`，不把汇总文件归为一个会话 |
+| `workspace_store.py` | 版本化 SQLite 工作区快照 + 原子状态提交；跨重启恢复数据与界面状态；只清理自身缓存 | 不使用 pickle，不修改或删除原始数据 |
 | `sources/interchange.py` | WIF 读写：`manifest.json` + `conversations.csv` + `messages.csv`；也接受内联单 CSV | 不做分析 |
 | `sources/wechat4.py` | 可选本机微信 4.x 直读：路径归一化（含 Backup → 同账号 `db_storage`）；懒导入 `wechatauto`；按 `create_time` 区间查 `Msg_%` 分片；发送者/类型/前缀归一化；失败降级 `get_messages` | **不做解密、不读进程内存**（由 `wechatauto-replica` 完成）|
 | `analytics.py` | 单遍聚合 `Dataset → AnalyticsPayload`；时间 / 关系 / 内容、6 类 highlights、10 条 methodology notes、warnings、舍入 | 不读写文件、不渲染 HTML |
@@ -141,9 +142,9 @@ def filter_dataset(dataset, *, start=None, end=None, timezone="Asia/Shanghai") -
 ```text
 meta       title / generator / generated_at / timezone / source{format,label,note} / period{start,end,days,active_days,label} / anonymized / privacy
 summary    25+ 个标量：total_messages, sent, received, unknown_direction, sent_ratio, system_messages, all_messages, active_days, days, ... peak_day, longest_streak ...
-highlights 0–6 张：{id, kicker, title, value, body, tone}；tone ∈ coral | jade | gold | ink | sky
+highlights 0–7 张：{id, kicker, title, value, body, tone}；tone ∈ coral | jade | gold | ink | sky
 time       daily[] / monthly[] / hourly[24] / weekday[7] / hour_weekday[7][24]
-relations  top_contacts[] / top_groups[] / group_speakers[]
+relations  longest_chat_streak / top_contacts[] / top_groups[] / group_speakers[]
 content    types[] / top_words[] / word_tokens_total / top_emojis[] / top_stickers[] / sticker_count
 conversations 全量会话（含 official 与 unknown），按消息量降序
 methodology.notes 10 条口径说明；warnings 去重后的数据提示
@@ -214,29 +215,33 @@ zip 走同样的判定（在压缩包条目上做，不要求先解压）。
 | `text_messages` / `total_text_chars` / `avg_text_length` | 文字消息条数、`sum(len(text))`、按 Python `len` 平均 |
 | `peak_day` | `daily[].total` 最大的一天，**并列取更早**；`{date,count}` |
 | `longest_streak` | 最长连续活跃日段，**并列取更早**；`{start,end,days}` |
+| `relations.longest_chat_streak` | 只在好友会话中统计最长连续聊天自然日段；当天有 ≥1 条非系统消息即连续，不要求双方当天都发言；含联系人、起止日期、天数与段内消息数 |
 | `busiest_hour` / `busiest_weekday` | 对应分桶 `total` 最大者，**并列取更早**；星期标签在 `busiest_weekday_label` |
 | `top_contacts` | 只取 `friend`，不把 `unknown` 冒充联系人；按 `messages` 降序、并列按名称；≤ `top_n`；`share` 分母 `total_messages`；未分类会话数由 `unknown_conversations` 单列 |
-| `top_groups` | 只取 `group`；字段同上 + `participants`（可识别的不同 sender 数，含「我」）+ 可选 `unknown_sender_messages` |
+| `top_groups` | 只取 `group`；字段同上 + `participants`（可识别的不同 sender 数，含「我」）+ `self_share` + 最多 5 位已知发言人的 `top_speakers_share` + 可选 `unknown_sender_messages` |
 | `group_speakers` | 按消息量 Top 3 群，各 top 8 已知发言人（含「我」）；未知发送者合并计数但不占个人名次；`share` 分母 = 该群非系统消息数 |
 | `content.types` | 非系统消息按 `kind` 计数，count 降序（并列按 `MESSAGE_KINDS` 顺序）；`share` 分母 `total_messages` |
 | `top_words` | `text.py`：jieba 分词（缺 jieba 正则降级并 warning）；过滤长度 < 2、纯数字、纯 ASCII 标点、URL、方括号表情、停用词（含单字中文）；≤ `max_words`；`share` 分母 `word_tokens_total` |
+| `conversation_sessions` | 全部会话按相邻非系统消息 >6 小时切段；段消息量与首末观察跨度给出中位数/P90，另记单消息片段与消息最多的片段；首末跨度不是持续聊天时长 |
+| `self_text` / `self_top_words` | 只用本人文字计算字符数分布、含 ? / ？ 的消息和常用词；与包含所有保留会话的 `top_words` 分开，问号不作语义判断 |
+| `small_counts` / `quick_responses` | 字面“哈”连发、最长表情连发、生成日同月同日、全部单聊 ≤10 秒方向切换；不作情绪或关系推断 |
 | `top_emojis` | 从**文字消息** text 中提取 `\[[^\[\]\s]{1,8}\]` 方括号表情，top 10 |
 | `top_stickers` | sticker 消息 text 的描述（过滤占位词），top 10；`sticker_count` 为 sticker 总数 |
 | `conversations` | 全量会话，按消息量降序（含 official / unknown）|
 
-补充深读：`time.yearly` 按自然年汇总消息、收发、活跃日、本人发言日与深夜；`relations.contact_insights` 对消息量前 20 的 friend 做会话段与响应分布，超过 6 小时无消息才切段，首个观察片段左删失，同秒反向切换不计 0 秒响应。方向或类型筛选删除基线时，工作台关闭该指标。
+补充深读：`time.yearly` 按自然年汇总消息、收发、活跃日、本人发言日与深夜；`relations.contact_insights` 对消息量前 20 的 friend 做会话段、响应分布、段消息量/跨度和双向消息片段统计。超过 6 小时无消息才切段，首个观察片段左删失，同秒反向切换不计 0 秒响应；双向片段占比不是回复率。`quick_responses` 覆盖全部单聊且不受 top_n 限制。方向或类型筛选删除基线时，工作台同时关闭 `contact_insights`、`conversation_sessions`、`quick_responses` 与 `sticker_streak`。
 
-**会话计数口径**：`summary.conversations` 与 `conversations` 只包含**至少有 1 条非系统消息**的会话（系统消息不进关系统计）；`weanalyse inspect` 的 `conversations` 则按全部消息统计。以 2026 wechat4 快照为例：inspect 370 个会话（含 13 个只有系统消息的会话），payload 为 357 —— 是口径差，不是丢数据。
+**会话计数口径**：`summary.conversations` 与 `conversations` 只包含**至少有 1 条非系统消息**的会话（系统消息不进关系统计）；`weanalyse inspect` 的 `conversations` 则按全部消息统计。如果数据集含有只出现系统消息的会话，inspect 的会话数可能大于 payload；这是口径差，不是丢数据。
 
-**高光（`highlights`，最多 6 张，有数据才生成）**：`peak-day`（消息最多的一天，说明是日均的几倍 + 当天最活跃会话）、`golden-hour`（消息最多的一小时）、
-`top-contact`（最常聊天的人）、`longest-streak`（最长连续消息活跃）、`top-word`（年度或统计期热词）、`top-emoji`（最常用的表情）。
+**高光（`highlights`，最多 7 张，有数据才生成）**：`peak-day`（消息最多的一天，说明是日均的几倍 + 当天最活跃会话）、`golden-hour`（消息最多的一小时）、
+`top-contact`（最常聊天的人）、`longest-chat-streak`（最长连续聊天的人）、`longest-streak`（最长连续消息活跃）、`top-word`（年度或统计期热词）、`top-emoji`（最常用的表情）。
 每张卡的 `body` 只引用真实数字；不出现心理 / 人格 / 因果判断。
 
 **匿名化口径**：按出现顺序稳定映射（好友 / 群聊 / 公众号各自编号；非自己发言人按会话内出现顺序 → 成员 01…；`我` / `系统` 保留）；
 原名（长度 ≥ 2、非保留词、非纯数字 —— 纯数字名字仅在结构化字段替换，避免误伤警告里的计数）在 text 与 warnings 中同步替换；
 `conversation_id` → `anon-<kind>-NN`；`meta.source.path` / `note` 清空；非文本 payload 超过 800 字符时只保留前 200 字符再替换；输入 Dataset 不被修改。
 `--anonymize` 时 `analyze` 会把「成员 / 好友 / 群聊 / 公众号 / 未知会话」加入词频停用词（`_ANON_LABEL_WORDS`），避免代号词污染热词榜。
-**文本派生指标会变**：替换正文名字后 `avg_text_length`、`total_text_chars`、`word_tokens_total`、top_words 与 top-word 高亮会变化（真实样本仅用于验证，不公开精确词频或个人内容指标）；结构性 `summary` 字段、`time`、关系名次数字保持不变。
+**文本派生指标会变**：替换正文名字后 `avg_text_length`、`total_text_chars`、`word_tokens_total`、top_words 与 top-word 高亮会变化（真实样本仅用于验证，不公开精确词频或个人内容指标）；结构性 `summary` 字段、`time` 的数值和关系名次数字保持不变，`conversation_sessions.most_active.conversation` 随匿名化变为代号。
 **它不做的事**：不去识别手机号、地址、正文中的其它可识别信息（分享前仍需人工检查）。
 
 **舍入与边界**：所有比例、平均值 `round(..., 4)`；分母为 0 → `0.0`；不产生 NaN / Inf；无效时间戳被跳过并 warning；
@@ -249,7 +254,7 @@ zip 走同样的判定（在压缩包条目上做，不要求先解压）。
 | 区块 | 渲染内容 | 数据 |
 | --- | --- | --- |
 | 封面（`#cover`）| 标题、统计窗口、一句话总结、4 个关键数字、按月年轮图 | `meta`、`summary`、`time.monthly` |
-| 高光（`#highlights`）| 「统计高光」最多 6 张卡 | `highlights` |
+| 高光（`#highlights`）| 「统计高光」最多 7 张卡 | `highlights` |
 | 01 总览（`#overview`）| 8 KPI + 月度趋势（柱 + 线、可缩放）| `summary`、`time.monthly` |
 | 02 时间（`#time`）| 日历热力图、星期×小时热力、24 小时、星期分布、连续活跃 Top 3 | `time.*`、`summary` |
 | 03 关系（`#relations`）| Top 联系人、Top 群聊、Top 3 群发言人榜、会话构成 | `relations.*` |
@@ -359,7 +364,7 @@ PyWxDump 因律师函删库（2025-10-20）说明「内置解密/密钥提取」
 
 ### D4 · 一份叙事报告，不做几十个散落 HTML
 
-29 个文件没有统一阅读顺序。2.0 按「总览 → 时间 → 关系 → 内容 → 方法」组织报告，用最多 6 张卡片展示消息峰值、活跃时段、连续活跃和高频内容等描述性统计。
+29 个文件没有统一阅读顺序。2.0 按「总览 → 时间 → 关系 → 内容 → 方法」组织报告，用最多 7 张卡片展示消息峰值、活跃时段、连续聊天、连续活跃和高频内容等描述性统计。
 
 ### D5 · 用 ECharts 6.1.0 本地内联，不用 pyecharts 0.5.11 / Node / CDN
 

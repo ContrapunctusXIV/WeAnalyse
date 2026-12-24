@@ -181,7 +181,10 @@ def test_demo_story_and_required_coverage(demo, payload):
     assert all(not message.sender.isspace() for message in demo.messages)
 
     highlight_ids = [item["id"] for item in payload["highlights"]]
-    assert highlight_ids == ["peak-day", "golden-hour", "top-contact", "longest-streak", "top-word", "top-emoji"]
+    assert highlight_ids == [
+        "peak-day", "golden-hour", "top-contact", "longest-chat-streak",
+        "longest-streak", "top-word", "top-emoji",
+    ]
 
 
 def test_demo_contact_names_resolve_through_legacy_adapter(demo_out, demo):

@@ -6,7 +6,7 @@
 
 **过滤广告群 · 选择时间与章节 · 本地分析 · 单文件离线报告**
 
-[![Version](https://img.shields.io/badge/version-2.0.0-147c6b)](https://github.com/ContrapunctusXIV/WeAnalyse/releases)
+[![Version](https://img.shields.io/badge/version-2.1.0-147c6b)](https://github.com/ContrapunctusXIV/WeAnalyse/releases)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![WeChat](https://img.shields.io/badge/WeChat-4.x%20%2F%20导出文件-07C160?logo=wechat&logoColor=white)](#compatibility)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-e26d52)](LICENSE)
@@ -33,11 +33,12 @@ WeAnalyse 读取你**本人合法持有**的微信聊天记录，在本机完成
 | **广告群筛选** | 查看疑似营销会话及命中原因，逐个确认或一键取消勾选；不修改原始数据 |
 | **组合过滤** | 按会话、好友 / 群聊 / 公众号、消息类型、收发方向自由组合 |
 | **时间窗口** | 只分析某一年、某个月或任意日期区间，支持 IANA 时区 |
+| **工作区恢复** | 自动保存本机标准化 SQLite 快照，重启后恢复消息、筛选和报告参数，无需重扫原路径 |
 | **章节定制** | 独立选择封面、高光、总览、时间、关系、内容、方法与隐私 |
-| **可解释统计** | 月度趋势、日历热力、24 小时节奏、联系人、群内发言人、热词与表情 |
+| **可解释统计** | 月度趋势、日历热力、24 小时节奏、最长连续聊天的人、群内发言人、热词与表情 |
 | **本地处理** | 仅监听本机回环地址，无遥测；可选匿名化联系人、群名与发言人 |
 | **离线单文件** | 不依赖 CDN；一个 HTML 就能阅读、归档、打印，适配桌面与手机 |
-| **消息阅读器** | 导入后和报告中查看、搜索具体消息；正文在本机 SQLite，链接依赖本机工作台 |
+| **消息阅读器** | 轻量双栏 IM 聊天界面，按时间阅读气泡、搜索消息与切换会话；正文只保存在本机 SQLite |
 | **五种数据源** | 微信 4.x 本机库、WDA JSON、WeChatMsg / MemoTrace CSV、旧 iOS、WIF |
 
 <a id="demo"></a>
@@ -198,7 +199,7 @@ python -m weanalyse report "D:\path\to\wif" --open
 
 | 章节 | 内容 |
 | --- | --- |
-| **封面 / 高光** | 时间窗口、关键数字、消息最多的一天与时段、最长连续活跃、高频词与常用表情 |
+| **封面 / 高光** | 时间窗口、关键数字、消息最多的一天与时段、最长连续聊天的人、最长连续活跃、高频词与常用表情 |
 | **01 总览** | 消息、收发、活跃天数、文字、深夜与非文字指标，月度和逐年趋势 |
 | **02 时间** | 日历热力、星期 × 小时、24 小时、一周节奏、连续活跃 |
 | **03 关系** | Top 联系人、Top 群聊、主要群聊发言人、单聊会话段与可见响应间隔；只描述消息数据，不评价关系好坏 |
@@ -230,6 +231,7 @@ python -m weanalyse doctor
 
 - **本地处理**：工作台只绑定 `127.0.0.1`，变更接口需要每次启动生成的随机令牌，不向第三方服务上传聊天。
 - **只读分析**：不修改微信消息、不发送消息、不下载媒体；临时导入文件在正常关闭工作台时清理。
+- **工作区缓存**：通过工作台导入时会保留本机 SQLite 快照，以便下次直接恢复；它包含聊天正文，应与原始导出同等保管，可在界面中一键清除，不会删除原始数据或已生成报告。
 - **匿名化可选**：`--anonymize` 或界面中的匿名化开关会稳定替换联系人、群名和发言人。
 - **匿名化不是万能脱敏**：它不会自动识别正文里的手机号、地址、证件号、照片或其他可识别信息，也可能改变热词与文字长度统计。公开分享前务必人工检查整份报告。
 - **不要提交真实数据**：`outputs/`、`demo-data/` 与 `demo-report.html` 已加入 `.gitignore`；自己的 ZIP、CSV、SQLite、WIF 和真实报告也不要上传到 Issue 或 Pull Request。
@@ -238,6 +240,7 @@ python -m weanalyse doctor
 
 更多技术边界见 [隐私与数据源说明](docs/data-sources.md) 和 [第三方许可](docs/third-party.md)。
 消息阅读器的架构、查询语法、生命周期和开源选型见 **[本地聊天记录阅读器](docs/reader.md)**。
+工作区恢复和缓存位置见 **[持久工作区](docs/workspace.md)**。
 
 ## 常见问题
 

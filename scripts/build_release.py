@@ -54,6 +54,10 @@ def copy_licenses() -> None:
 def smoke_test() -> None:
     executable = APP_DIR / "WeAnalyse.exe"
     run([str(executable), "--version"])
+    for name in ("reader.html", "reader.css", "reader.js"):
+        resource = APP_DIR / "_internal" / "weanalyse" / "web" / name
+        if not resource.is_file() or resource.stat().st_size == 0:
+            raise RuntimeError(f"Frozen IM reader resource is missing: {resource}")
     smoke = DIST / "smoke"
     if smoke.exists():
         shutil.rmtree(smoke)

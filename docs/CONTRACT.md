@@ -7,7 +7,7 @@
 
 ```
 src/weanalyse/
-  __init__.py          Lead     版本号：__version__ = "2.0.0"
+  __init__.py          Lead     版本号：__version__ = "2.1.0"
   models.py            Lead     Message / SourceInfo / Dataset / 常量 / 日期过滤
   sources/             data     4 个适配器 + detect_format + load_dataset + write_interchange
   demo.py              data     合成演示数据（legacy-ios 结构）
@@ -199,6 +199,7 @@ def analyze(dataset: Dataset, *, timezone: str = "Asia/Shanghai", title: str = "
   - late_night = 小时 ∈ [0,5]（00:00–05:59）的 non_system；late_night_ratio = late_night/total_messages。
   - media_messages = kind ∉ {text} 的 non_system；media_ratio；text_messages = kind==text；avg_text_length = 平均 len(text)（text 消息，按 Python len）；total_text_chars = sum。
   - peak_day：daily 最大 total 的日期（并列取更早）；longest_streak：活跃日最长连续段（并列取更早）。
+  - relations.longest_chat_streak：只在 friend 会话的非系统消息中按本地自然日计算连续活跃；某天有 ≥1 条即连续，不要求双方当天都发言；先取全局最长，并列取开始更早，再按时间排序消息流中的会话首次出现顺序决胜（匿名化前后结果一致）。
   - busiest_hour / busiest_weekday：total 最大（并列取更早）。
   - share 分母统一是 total_messages（除非另注明）。词频 share 分母是 word_tokens_total。
   - 群聊成员排行分母 = 该群 non_system 消息总数，含“我”。
@@ -243,20 +244,37 @@ def analyze(dataset: Dataset, *, timezone: str = "Asia/Shanghai", title: str = "
                 "active_days":0,"sent_active_days":0,"late_night_messages":0,"late_night_sent":0}],
     "hourly": [{"hour":0,"total":0,"sent":0,"received":0}],
     "weekday": [{"weekday":0,"label":"周一","total":0,"sent":0,"received":0}],
-    "hour_weekday": [[0,0,0]]  // 7 行 × 24 列：hour_weekday[weekday 0=周一][hour 0..23]
+    "hour_weekday": [[0,0,0]],  // 7 行 × 24 列：hour_weekday[weekday 0=周一][hour 0..23]
+    "conversation_sessions": {"gap_seconds":21600,"count":0,
+      "messages_per_session":{"samples":0,"median_messages":null,"p90_messages":null},
+      "span":{"samples":0,"median_seconds":null,"p90_seconds":null},
+      "single_message_sessions":0,"single_message_session_share":0.0,
+      "most_active":{"conversation":"林夏","kind":"friend","messages":0,"sent":0,"received":0,
+        "start_timestamp":0,"end_timestamp":0,"start":"2025-01-01T08:00:00+08:00",
+        "end":"2025-01-01T08:00:00+08:00","span_seconds":0,"left_censored":true}}
   },
   "relations": {
+    "longest_chat_streak": {"name":"林夏","kind":"friend","conversation_id":"chat_f1",
+      "start":"2025-03-01","end":"2025-03-21","days":21,"messages":380},
     "top_contacts": [{"name":"林夏","messages":0,"sent":0,"received":0,"share":0.0,
                        "active_days":0,"last_active":"2025-12-30"}],
     "top_groups": [{"name":"大学室友群","messages":0,"sent":0,"received":0,"share":0.0,
-                     "active_days":0,"last_active":"2025-12-30","participants":8}],
+                     "active_days":0,"last_active":"2025-12-30","participants":8,
+                     "self_share":0.0,"top_speakers_count":5,"top_speakers_share":0.0}],
     "group_speakers": [{"conversation":"大学室友群","total":0,
                         "speakers":[{"name":"我","messages":0,"share":0.0}]}],
     "contact_insights": [{"name":"林夏","messages":0,"sessions":0,"left_censored_sessions":0,
                         "self_initiated_sessions":0,"other_initiated_sessions":0,"unknown_initiated_sessions":0,
                         "self_initiation_share":0.0,"ambiguous_order_switches":0,
                         "self_response":{"samples":0,"median_seconds":null,"p90_seconds":null},
-                        "other_response":{"samples":0,"median_seconds":null,"p90_seconds":null}}]
+                         "other_response":{"samples":0,"median_seconds":null,"p90_seconds":null},
+                         "messages_per_session":{"samples":0,"median_messages":null,"p90_messages":null},
+                         "session_span":{"samples":0,"median_seconds":null,"p90_seconds":null},
+                         "two_sided_sessions":0,"two_sided_session_share":0.0}],
+    "group_overview":{"groups":0,"groups_with_self_messages":0,"self_participation_share":0.0},
+    "quick_responses":{"threshold_seconds":10,
+      "self":{"samples":0,"within_threshold":0,"share":0.0},
+      "other":{"samples":0,"within_threshold":0,"share":0.0}}
   },
   "content": {
     "types": [{"kind":"text","label":"文字","count":0,"share":0.0}],
@@ -265,7 +283,22 @@ def analyze(dataset: Dataset, *, timezone: str = "Asia/Shanghai", title: str = "
     "word_method": "jieba",
     "top_emojis": [{"name":"[捂脸]","count":0}],
     "top_stickers": [{"name":"…","count":0}],
-    "sticker_count": 0
+    "sticker_count": 0,
+    "self_text":{"messages":0,"length":{"samples":0,"median_characters":null,"p90_characters":null},
+                 "question_messages":0,"question_share":0.0},
+    "other_text":{"messages":0,"length":{"samples":0,"median_characters":null,"p90_characters":null},
+                  "question_messages":0,"question_share":0.0},
+    "self_top_words":[{"word":"哈哈","count":0,"share":0.0}],
+    "self_word_tokens_total":0,"self_word_method":"jieba",
+    "small_counts":{
+      "laughter":{"self":{"characters":0,"messages":0,"runs":0,"longest_run":0,
+                          "common_runs":[{"length":2,"count":0}]},
+                  "other":{"characters":0,"messages":0,"runs":0,"longest_run":0,"common_runs":[]}},
+      "sticker_streak":{"conversation":"林夏","kind":"friend","messages":0,"sent":0,"received":0,
+        "start_timestamp":0,"end_timestamp":0,"start":"2025-01-01T08:00:00+08:00",
+        "end":"2025-01-01T08:00:00+08:00","span_seconds":0,"reader_range_unambiguous":true},
+      "same_calendar_day":{"month":12,"day":24,"years_with_messages":0,"messages":0,
+        "peak_year":2025,"peak_year_messages":0}}
   },
   "conversations": [{"name":"林夏","kind":"friend","messages":0,"sent":0,"received":0,
                       "share":0.0,"active_days":0,"last_active":"2025-12-30"}],
@@ -278,12 +311,16 @@ def analyze(dataset: Dataset, *, timezone: str = "Asia/Shanghai", title: str = "
   - peak-day：kicker 消息最多的一天，title 日期（如 5 月 20 日），value "380 条"；body 说明是日均的几倍、当天最多的会话。
   - golden-hour：kicker 消息最多的一小时，title "21:00 – 22:00"，value "N 条"；body 占比。
   - top-contact：kicker 最常聊天的人，title 名字，value "N 条"；body 占全部消息份额。
+  - longest-chat-streak：最长连续聊天的人，展示联系人、连续天数、起止日期和段内非系统消息数。
   - longest-streak：kicker 最长连续消息活跃，title "18 天"，value "3 月 1 日 – 3 月 18 日"；body 一句描述。
   - top-word：kicker 年度热词或统计期热词，title "「哈哈」"，value "N 次"；body 来自文字的 X%，并注明语料含保留会话中的他人与群聊消息。
   - top-emoji：kicker 最常用的表情，title "[捂脸]"，value "N 次"；body。
   - body 全部根据真实数字生成，不得出现无依据的心理/人格判断。
 - top_contacts 只取 kind 为 friend 的；top_groups 只取 group；group_speakers 取 top 3 群（按 messages）各 top 8 已知发言人，未知发送者单列且不占个人名次；top_contacts/top_groups 长度 ≤ top_n；conversations 全量。
+- conversation_sessions 对全部会话按相邻非系统消息 >6 小时切段；span 仅为首末观察跨度。contact_insights 另含段消息量、跨度和双向片段；quick_responses 对全部单聊统计 ≤10 秒的方向切换。方向或类型筛选时工作台关闭会话段、响应配对和 sticker_streak。群聊 self_share、top_speakers_share 与 group_overview 的分母均包含未知方向，不代表关系或群地位。
 - top_words 使用 weanalyse.text（jieba 优先；过滤：长度 < 2、纯数字、纯 ASCII 标点、URL、停用词、单字中文）；返回 ≤ max_words 个；token 化失败要 warning 而不是崩溃。
+- self_top_words 仅使用本人文字；self_text/other_text 给出字符数中位数/P90；question_messages 只匹配 ? / ？ 字符，不作语义提问判断。
+- small_counts.laughter 只匹配连续“哈”字符；sticker_streak 的相邻非系统消息均为 sticker 且间隔 ≤6 小时，同秒有其他重叠表情段时 reader_range_unambiguous=false 并禁链；same_calendar_day 按报告生成日的月日汇总。均不作情绪、关系或纪念日推断。
 - top_emojis 从 text 中提取 \[[^\[\]\s]{1,8}\] 形式的方括号表情（微信表情名），top 10；top_stickers 从 sticker 消息的 text 中取描述（无描述可跳过），top 10。
 - anonymize.py：anonymize_dataset(dataset) -> Dataset：按出现顺序稳定映射：好友 → 好友 01、好友 02…；群 → 群聊 01…；公众号 → 公众号 01…；非自己 sender → 按会话内出现顺序 成员 01…（或全局 联系人 01，docstring 写明；需保证不出现原名残片）。self sender 仍为 "我"，system 仍为 "系统"。conversation_id 可保留（不展示）；meta.anonymized 由 CLI 在 payload 里置 true（analyze 增加参数 anonymized: bool = False）。
 - 性能目标：3 万条 ≤ 3 秒（纯 Python 实现；用 Counter/list 而非逐条 SQL）；10 万条合理。

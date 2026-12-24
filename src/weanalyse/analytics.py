@@ -39,6 +39,7 @@ SCHEMA_VERSION = 1
 GENERATOR = f"WeAnalyse {__version__}"
 DEFAULT_TITLE = "我的微信数据报告"
 WEEKDAY_LABELS = ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+SESSION_GAP_SECONDS = 6 * 3600
 
 _PRIVACY_TEXT = "本报告完全在本地生成：所有统计均在本机完成，数据不会上传，也不含任何网络请求或遥测。"
 _PRIVACY_TEXT_ANONYMIZED = "本报告完全在本地生成：所有统计均在本机完成，数据不会上传，也不含任何网络请求或遥测。已启用匿名化，报告中的联系人、群聊与公众号名称均为匿名代号。"
@@ -52,6 +53,7 @@ _STICKER_PLACEHOLDERS = frozenset({
 
 _INVISIBLE_RE = re.compile(r"[\ue000-\uf8ff\u200b-\u200f\u202a-\u202e\ufeff]")
 _XML_HINT_RE = re.compile(r"^\s*<|fromusername\s*=|md5\s*=|<msg|<emoji", re.I)
+_HA_RUN_RE = re.compile(r"哈+")
 
 
 def _clean_display(value: str) -> str:
@@ -77,6 +79,19 @@ class _Conversation:
     unknown_sender_messages: int = 0
 
 
+@dataclass
+class _SessionTrack:
+    """Running state for one observed conversation segment."""
+
+    start: int
+    last: int
+    messages: int = 0
+    sent: int = 0
+    received: int = 0
+    left_censored: bool = False
+    last_direction: int = 0
+
+
 def _ratio(numerator: int, denominator: int) -> float:
     """Return a 4-decimal ratio, or 0.0 for an empty denominator (never NaN)."""
     if not denominator:
@@ -94,15 +109,50 @@ def _pct(numerator: int, denominator: int) -> str:
     return f"{numerator / denominator * 100:.1f}%"
 
 
-def _duration_distribution(values: list[int]) -> dict:
-    """Exact count/median/nearest-rank-p90 for non-negative second intervals."""
+def _numeric_distribution(values: list[int], unit: str) -> dict:
+    """Exact count/median/nearest-rank-p90 for non-negative integer values."""
     if not values:
-        return {"samples": 0, "median_seconds": None, "p90_seconds": None}
+        return {"samples": 0, f"median_{unit}": None, f"p90_{unit}": None}
     ordered = sorted(values)
     middle = len(ordered) // 2
     median = ordered[middle] if len(ordered) % 2 else round((ordered[middle - 1] + ordered[middle]) / 2)
     p90 = ordered[min(len(ordered) - 1, max(0, math.ceil(len(ordered) * 0.9) - 1))]
-    return {"samples": len(ordered), "median_seconds": median, "p90_seconds": p90}
+    return {"samples": len(ordered), f"median_{unit}": median, f"p90_{unit}": p90}
+
+
+def _duration_distribution(values: list[int]) -> dict:
+    """Exact count/median/nearest-rank-p90 for non-negative second intervals."""
+    return _numeric_distribution(values, "seconds")
+
+
+def _session_details(timeline: list[tuple[int, int]]) -> list[tuple[int, int, int, int, int]]:
+    """Return (start, end, messages, sent, received) for sorted message directions."""
+    details: list[tuple[int, int, int, int, int]] = []
+    start = last = count = sent_count = received_count = None
+    for timestamp, direction in timeline:
+        if start is None or timestamp - last > SESSION_GAP_SECONDS:
+            if start is not None:
+                details.append((start, last, count, sent_count, received_count))
+            start, count, sent_count, received_count = timestamp, 0, 0, 0
+        last = timestamp
+        count += 1
+        sent_count += direction == 1
+        received_count += direction == 2
+    if start is not None:
+        details.append((start, last, count, sent_count, received_count))
+    return details
+
+
+def _ha_summary(runs: Counter, messages: int) -> dict:
+    """Summarise literal 哈 runs without interpreting them as emotions."""
+    common = sorted(runs.items(), key=lambda item: (-item[1], item[0]))[:3]
+    return {
+        "characters": sum(length * count for length, count in runs.items()),
+        "messages": messages,
+        "runs": sum(runs.values()),
+        "longest_run": max(runs, default=0),
+        "common_runs": [{"length": length, "count": count} for length, count in common],
+    }
 
 
 def _md(value: date) -> str:
@@ -221,18 +271,25 @@ def analyze(
     except (TypeError, ValueError) as exc:
         raise AnalyticsError("top_n 与 max_words 必须是整数。") from exc
 
-    rows: list[tuple[object, datetime]] = []
+    # Keep only message references. Materializing a datetime and a tuple for
+    # every row adds hundreds of MB at million-message scale; timestamps are
+    # converted once during validation and again in the aggregation loop.
+    rows: list = []
     invalid_timestamps = 0
     for message in messages:
         timestamp = getattr(message, "timestamp", None)
         try:
             if timestamp is None or isinstance(timestamp, bool):
                 raise TypeError("invalid timestamp")
-            moment = datetime.fromtimestamp(timestamp, tz)
+            datetime.fromtimestamp(timestamp, tz)
         except (OverflowError, OSError, ValueError, TypeError):
             invalid_timestamps += 1
             continue
-        rows.append((message, moment))
+        rows.append(message)
+
+    # Sort by absolute time, not ZoneInfo wall-clock fields: DST folds can have
+    # 01:30 -04:00 before 01:00 -05:00. Same-second rows retain source order.
+    rows.sort(key=lambda message: message.timestamp)
 
     if not rows:
         raise AnalyticsError("没有可分析的消息：所有消息的时间戳都无效。请检查导出文件中的时间字段后重试。")
@@ -256,6 +313,15 @@ def analyze(
 
     type_counts: Counter = Counter()
     texts: list[str] = []
+    self_texts: list[str] = []
+    self_text_lengths: list[int] = []
+    other_text_lengths: list[int] = []
+    self_question_messages = 0
+    other_question_messages = 0
+    self_ha_runs: Counter = Counter()
+    other_ha_runs: Counter = Counter()
+    self_ha_messages = 0
+    other_ha_messages = 0
     text_messages = 0
     total_text_chars = 0
     late_night_messages = 0
@@ -269,8 +335,64 @@ def analyze(
     convs: dict[str, _Conversation] = {}
     friend_timelines: dict[str, list[tuple[int, int]]] = {}
     yearly_late: dict[int, list[int]] = defaultdict(lambda: [0, 0])
+    session_tracks: dict[str, _SessionTrack] = {}
+    session_message_counts: list[int] = []
+    session_spans: list[int] = []
+    most_active_session: dict | None = None
+    most_active_key: tuple | None = None
+    friend_response_samples = [0, 0]
+    friend_quick_responses = [0, 0]
+    sticker_tracks: dict[str, _SessionTrack] = {}
+    sticker_segments: dict[str, list[tuple[int, int]]] = {}
+    longest_sticker_streak: dict | None = None
+    longest_sticker_key: tuple | None = None
+    longest_sticker_cid: str | None = None
 
-    for message, moment in rows:
+    def finish_session(conv: _Conversation, track: _SessionTrack) -> None:
+        nonlocal most_active_session, most_active_key
+        session_message_counts.append(track.messages)
+        session_spans.append(max(0, track.last - track.start))
+        key = (-track.messages, track.start, conv.name, conv.conversation_id)
+        if most_active_key is None or key < most_active_key:
+            most_active_key = key
+            most_active_session = {
+                "conversation": conv.name,
+                "kind": conv.kind,
+                "messages": track.messages,
+                "sent": track.sent,
+                "received": track.received,
+                "start_timestamp": track.start,
+                "end_timestamp": track.last,
+                "start": datetime.fromtimestamp(track.start, tz).isoformat(timespec="seconds"),
+                "end": datetime.fromtimestamp(track.last, tz).isoformat(timespec="seconds"),
+                "span_seconds": max(0, track.last - track.start),
+                "left_censored": track.left_censored,
+            }
+
+    def finish_sticker_streak(conv: _Conversation, track: _SessionTrack) -> None:
+        nonlocal longest_sticker_streak, longest_sticker_key, longest_sticker_cid
+        sticker_segments.setdefault(conv.conversation_id, []).append((track.start, track.last))
+        if track.messages < 2:
+            return
+        key = (-track.messages, track.start, conv.name, conv.conversation_id)
+        if longest_sticker_key is None or key < longest_sticker_key:
+            longest_sticker_key = key
+            longest_sticker_cid = conv.conversation_id
+            longest_sticker_streak = {
+                "conversation": conv.name,
+                "kind": conv.kind,
+                "messages": track.messages,
+                "sent": track.sent,
+                "received": track.received,
+                "start_timestamp": track.start,
+                "end_timestamp": track.last,
+                "start": datetime.fromtimestamp(track.start, tz).isoformat(timespec="seconds"),
+                "end": datetime.fromtimestamp(track.last, tz).isoformat(timespec="seconds"),
+                "span_seconds": max(0, track.last - track.start),
+            }
+
+    for message in rows:
+        moment = datetime.fromtimestamp(message.timestamp, tz)
         current_date = moment.date()
         if window_start is None or current_date < window_start:
             window_start = current_date
@@ -324,6 +446,23 @@ def analyze(
             text = raw_text if isinstance(raw_text, str) else ("" if raw_text is None else str(raw_text))
             total_text_chars += len(text)
             texts.append(text)
+            has_question_mark = "?" in text or "？" in text
+            if direction == 1:
+                self_texts.append(text)
+                self_text_lengths.append(len(text))
+                self_question_messages += has_question_mark
+            elif direction == 2:
+                other_text_lengths.append(len(text))
+                other_question_messages += has_question_mark
+            if direction in (1, 2):
+                ha_runs = [len(match.group(0)) for match in _HA_RUN_RE.finditer(text)]
+                if ha_runs:
+                    if direction == 1:
+                        self_ha_runs.update(ha_runs)
+                        self_ha_messages += 1
+                    else:
+                        other_ha_runs.update(ha_runs)
+                        other_ha_messages += 1
             found_emojis = extract_emojis(text)
             if found_emojis:
                 emoji_counter.update(found_emojis)
@@ -354,6 +493,28 @@ def analyze(
             conv_kind = conv_kind if conv_kind in CONVERSATION_KINDS else "unknown"
             conv = _Conversation(conversation_id=cid, name=name, kind=conv_kind)
             convs[cid] = conv
+        timestamp = int(moment.timestamp())
+        track = session_tracks.get(cid)
+        if track is None:
+            track = _SessionTrack(start=timestamp, last=timestamp, left_censored=True)
+            session_tracks[cid] = track
+        elif timestamp - track.last > SESSION_GAP_SECONDS:
+            finish_session(conv, track)
+            track = _SessionTrack(start=timestamp, last=timestamp)
+            session_tracks[cid] = track
+        interval = timestamp - track.last
+        if (
+            track.messages and conv.kind == "friend" and direction in (1, 2)
+            and track.last_direction in (1, 2) and direction != track.last_direction and interval > 0
+        ):
+            response_index = 0 if direction == 1 else 1
+            friend_response_samples[response_index] += 1
+            friend_quick_responses[response_index] += interval <= 10
+        track.last = timestamp
+        track.messages += 1
+        track.sent += direction == 1
+        track.received += direction == 2
+        track.last_direction = direction
         conv.messages += 1
         if direction == 1:
             conv.sent += 1
@@ -369,11 +530,54 @@ def analyze(
         else:
             conv.speakers[sender] += 1
         if conv.kind == "friend":
-            friend_timelines.setdefault(cid, []).append((int(moment.timestamp()), direction))
+            friend_timelines.setdefault(cid, []).append((timestamp, direction))
+        if kind == "sticker":
+            sticker_track = sticker_tracks.get(cid)
+            if sticker_track is not None and timestamp - sticker_track.last > SESSION_GAP_SECONDS:
+                finish_sticker_streak(conv, sticker_track)
+                sticker_track = None
+            if sticker_track is None:
+                sticker_track = _SessionTrack(start=timestamp, last=timestamp)
+                sticker_tracks[cid] = sticker_track
+            sticker_track.last = timestamp
+            sticker_track.messages += 1
+            sticker_track.sent += direction == 1
+            sticker_track.received += direction == 2
+        else:
+            sticker_track = sticker_tracks.pop(cid, None)
+            if sticker_track is not None:
+                finish_sticker_streak(conv, sticker_track)
         day_conv[current_date][cid] += 1
 
     if total_messages == 0:
         raise AnalyticsError("没有可分析的消息：数据集中只有系统消息，没有可统计的聊天内容。")
+
+    for conv in convs.values():
+        track = session_tracks.get(conv.conversation_id)
+        if track is not None:
+            finish_session(conv, track)
+        sticker_track = sticker_tracks.get(conv.conversation_id)
+        if sticker_track is not None:
+            finish_sticker_streak(conv, sticker_track)
+    if longest_sticker_streak is not None and longest_sticker_cid is not None:
+        start = longest_sticker_streak["start_timestamp"]
+        end = longest_sticker_streak["end_timestamp"]
+        overlapping = sum(
+            other_start <= end and other_end >= start
+            for other_start, other_end in sticker_segments[longest_sticker_cid]
+        )
+        longest_sticker_streak["reader_range_unambiguous"] = overlapping == 1
+    conversation_sessions = {
+        "gap_seconds": SESSION_GAP_SECONDS,
+        "count": len(session_message_counts),
+        "messages_per_session": _numeric_distribution(session_message_counts, "messages"),
+        "span": _duration_distribution(session_spans),
+        "single_message_sessions": sum(count == 1 for count in session_message_counts),
+        "single_message_session_share": _ratio(
+            sum(count == 1 for count in session_message_counts), len(session_message_counts)
+        ),
+        "most_active": most_active_session or {},
+    }
 
     assert window_start is not None and window_end is not None
     days = (window_end - window_start).days + 1
@@ -466,10 +670,50 @@ def analyze(
     }
     streak_messages = sum(bucket[0] for day, bucket in daily.items() if streak_start <= day <= streak_end)
 
+    # Dict insertion order is the first appearance in the time-sorted message
+    # stream. Unlike names and IDs, it survives anonymization without changing
+    # which equally long streak wins.
+    conversation_order = {conversation_id: index for index, conversation_id in enumerate(convs)}
     ordered_convs = sorted(convs.values(), key=lambda conv: (-conv.messages, conv.name, conv.conversation_id))
     friend_convs = [conv for conv in ordered_convs if conv.kind == "friend"]
     group_convs = [conv for conv in ordered_convs if conv.kind == "group"]
     official_count = sum(1 for conv in ordered_convs if conv.kind == "official")
+
+    longest_chat_streak: dict = {}
+    longest_chat_key: tuple | None = None
+    for conv in friend_convs:
+        friend_dates = sorted(conv.dates)
+        chat_run_start = chat_run_end = friend_dates[0]
+        chat_run_days = 1
+        chat_run_messages = day_conv[chat_run_start][conv.conversation_id]
+        chat_best_start = chat_best_end = chat_run_start
+        chat_best_days = chat_run_days
+        chat_best_messages = chat_run_messages
+        for current in friend_dates[1:]:
+            if current == chat_run_end + timedelta(days=1):
+                chat_run_end = current
+                chat_run_days += 1
+                chat_run_messages += day_conv[current][conv.conversation_id]
+            else:
+                chat_run_start = chat_run_end = current
+                chat_run_days = 1
+                chat_run_messages = day_conv[current][conv.conversation_id]
+            if chat_run_days > chat_best_days:
+                chat_best_start, chat_best_end = chat_run_start, chat_run_end
+                chat_best_days = chat_run_days
+                chat_best_messages = chat_run_messages
+        candidate_key = (-chat_best_days, chat_best_start, conversation_order[conv.conversation_id])
+        if longest_chat_key is None or candidate_key < longest_chat_key:
+            longest_chat_key = candidate_key
+            longest_chat_streak = {
+                "name": conv.name,
+                "kind": "friend",
+                "conversation_id": conv.conversation_id,
+                "start": chat_best_start.isoformat(),
+                "end": chat_best_end.isoformat(),
+                "days": chat_best_days,
+                "messages": chat_best_messages,
+            }
 
     def _relation_entry(conv: _Conversation) -> dict:
         return {
@@ -485,7 +729,14 @@ def analyze(
     top_contacts = [_relation_entry(conv) for conv in friend_convs[:top_n]]
     contact_insights = []
     for conv in friend_convs[:(0 if top_n == 0 else max(20, top_n))]:
-        timeline = sorted(friend_timelines.get(conv.conversation_id, []))
+        # rows were sorted by absolute time with a stable sort, so timelines keep
+        # source order for same-second messages instead of sorting by direction.
+        timeline = friend_timelines.get(conv.conversation_id, [])
+        session_details = _session_details(timeline)
+        two_sided_sessions = sum(
+            sent_count > 0 and received_count > 0
+            for _start, _end, _count, sent_count, received_count in session_details
+        )
         sessions = self_initiated = other_initiated = unknown_initiated = 0
         left_censored_sessions = 0
         ambiguous_order_switches = 0
@@ -530,11 +781,19 @@ def analyze(
             "self_initiation_share": _ratio(self_initiated, known_initiations),
             "self_response": _duration_distribution(self_responses),
             "other_response": _duration_distribution(other_responses),
+            "messages_per_session": _numeric_distribution([item[2] for item in session_details], "messages"),
+            "session_span": _duration_distribution([item[1] - item[0] for item in session_details]),
+            "two_sided_sessions": two_sided_sessions,
+            "two_sided_session_share": _ratio(two_sided_sessions, len(session_details)),
         })
     top_groups = []
     for conv in group_convs[:top_n]:
         entry = _relation_entry(conv)
         entry["participants"] = len(conv.speakers)
+        entry["self_share"] = _ratio(conv.sent, conv.messages)
+        top_speakers = sorted(conv.speakers.items(), key=lambda item: (-item[1], item[0]))[:5]
+        entry["top_speakers_count"] = len(top_speakers)
+        entry["top_speakers_share"] = _ratio(sum(count for _name, count in top_speakers), conv.messages)
         if conv.unknown_sender_messages:
             entry["unknown_sender_messages"] = conv.unknown_sender_messages
         top_groups.append(entry)
@@ -587,10 +846,20 @@ def analyze(
         )
     else:
         word_result = WordCountResult()
+    if self_texts:
+        self_word_result = count_words(
+            self_texts, max_words=max_words, extra_stopwords=_ANON_LABEL_WORDS if anonymized else None
+        )
+    else:
+        self_word_result = WordCountResult()
     word_tokens_total = word_result.total_tokens
     top_words_out = [
         {"word": word, "count": count, "share": _ratio(count, word_tokens_total)}
         for word, count in word_result.top_words
+    ]
+    self_top_words_out = [
+        {"word": word, "count": count, "share": _ratio(count, self_word_result.total_tokens)}
+        for word, count in self_word_result.top_words
     ]
     emoji_total = sum(emoji_counter.values())
     top_emojis = [
@@ -601,6 +870,46 @@ def analyze(
         {"name": name, "count": count}
         for name, count in sorted(sticker_counter.items(), key=lambda item: (-item[1], item[0]))[:10]
     ]
+
+    same_calendar_day: dict = {}
+    if generated_date is not None:
+        matching_dates = [
+            day for day in active_dates
+            if day.month == generated_date.month and day.day == generated_date.day
+        ]
+        if matching_dates:
+            year_counts = {year: sum(daily[day][0] for day in matching_dates if day.year == year)
+                           for year in {day.year for day in matching_dates}}
+            peak_year, peak_year_messages = sorted(year_counts.items(), key=lambda item: (-item[1], item[0]))[0]
+            same_calendar_day = {
+                "month": generated_date.month,
+                "day": generated_date.day,
+                "years_with_messages": len(matching_dates),
+                "messages": sum(year_counts.values()),
+                "peak_year": peak_year,
+                "peak_year_messages": peak_year_messages,
+            }
+    small_counts = {
+        "laughter": {
+            "self": _ha_summary(self_ha_runs, self_ha_messages),
+            "other": _ha_summary(other_ha_runs, other_ha_messages),
+        },
+        "sticker_streak": longest_sticker_streak or {},
+        "same_calendar_day": same_calendar_day,
+    }
+    quick_responses = {
+        "threshold_seconds": 10,
+        "self": {
+            "samples": friend_response_samples[0],
+            "within_threshold": friend_quick_responses[0],
+            "share": _ratio(friend_quick_responses[0], friend_response_samples[0]),
+        },
+        "other": {
+            "samples": friend_response_samples[1],
+            "within_threshold": friend_quick_responses[1],
+            "share": _ratio(friend_quick_responses[1], friend_response_samples[1]),
+        },
+    }
 
 
     media_messages = total_messages - text_messages
@@ -648,7 +957,7 @@ def analyze(
         "longest_streak": longest_streak,
     }
 
-    # --- highlights (0..6, only generated when the underlying data exists) ---
+    # --- highlights (0..7, only generated when the underlying data exists) ---
     highlights: list[dict] = []
 
     peak_date = date.fromisoformat(peak_day["date"])
@@ -687,6 +996,21 @@ def analyze(
         highlights.append(
             _highlight("top-contact", "最常聊天的人", contact["name"], f"{contact['messages']:,} 条", contact_body, "jade")
         )
+
+    if longest_chat_streak:
+        chat_streak_body = (
+            f"{longest_chat_streak['start']} 至 {longest_chat_streak['end']}，"
+            f"连续 {longest_chat_streak['days']} 天每天都有该好友会话的非系统消息；"
+            f"段内共 {longest_chat_streak['messages']:,} 条。"
+        )
+        highlights.append(_highlight(
+            "longest-chat-streak",
+            "最长连续聊天的人",
+            longest_chat_streak["name"],
+            f"{longest_chat_streak['days']} 天",
+            chat_streak_body,
+            "jade",
+        ))
 
     if streak_length == 1:
         streak_body = f"{_md(streak_start)} 这一天有消息，是统计窗口内最长的连续活跃段。"
@@ -773,12 +1097,13 @@ def analyze(
         f"活跃天数 = 统计窗口内至少含 1 条 non_system 消息的自然日数（{active_days} 天，包含收到、群聊与机器人消息，不等于本人主动活跃）；sent_active_days = 至少发出 1 条消息的天数（{len(sent_dates)} 天），received_active_days = 至少收到 1 条消息的天数（{len(received_dates)} 天）；active_days_ratio = active_days / days；avg_per_day = total_messages / days；avg_per_active_day = total_messages / active_days；media_ratio 与 late_night_ratio 的分母均为 total_messages。",
         "daily 为窗口内每个自然日（无消息的日子补 0），monthly 为窗口覆盖的连续月份（补 0），hourly 固定 24 个时段，weekday 固定 7 天；hour_weekday[weekday][hour] 为 7 行 × 24 列矩阵（周一=0）。peak_day 取 daily total 最大的日期，并列取更早；longest_streak 取最长连续活跃段，并列取更早；busiest_hour 与 busiest_weekday 取对应分桶 total 最大者，并列取更早。",
         f"late_night_messages 指本地时间 00:00–05:59（小时 0–5）的全部保留会话 non_system 消息（{late_night_messages} 条，含群聊与机器人，不等于本人发言）；其中发出 {late_night_sent} 条、收到 {late_night_received} 条、方向未知 {late_night_unknown} 条。late_night_ratio = late_night_messages / total_messages；media_messages 指 kind 不是 text 的 non_system 消息（{media_messages} 条，包含链接、转账等非媒体类型，报告展示为“非文字消息”）；avg_text_length 按文字消息 text 的 Python len 求平均（{text_messages} 条），total_text_chars 为这些文本的字符数之和。",
-        f"关系榜：share 的分母统一为 total_messages；top_contacts 只取 friend 会话，top_groups 只取 group 会话，均按 messages 降序、并列按名称排序，最多 {top_n} 条；conversations 为全量会话，按 messages 降序（含 official 与 unknown），unknown_conversations 单列未分类会话数。",
-        "group_speakers 取 non_system 消息量前 3 的群，各取消息量前 8 的已知发言人（含「我」）；发言人的 share 分母为该群 non_system 消息总数；participants 为出现过且可识别的不同 sender 数（含「我」），发送者为空或「未知」的消息合并为 unknown_sender_messages，不冒充一个人，也不计入 participants。",
-        f"内容：types 只统计 non_system，按 count 降序（并列按 MESSAGE_KINDS 顺序），share 分母 total_messages；top_words 使用 {word_result.method} 分词并过滤长度 <2、含数字、纯标点、URL、方括号表情与停用词（含单字中文），语料为全部保留会话的文字消息（含他人、群聊与机器人，不等于本人用词），share 分母 word_tokens_total（{word_tokens_total}，并列按词排序）；top_emojis 从文字消息 text 中提取 [..] 方括号表情（top 10）；top_stickers 取 sticker 消息 text 的描述（top 10），sticker_count 为 sticker 消息总数（含发出、收到与方向未知）。",
+        f"关系榜：share 的分母统一为 total_messages；top_contacts 只取 friend 会话，top_groups 只取 group 会话，均按 messages 降序、并列按名称排序，最多 {top_n} 条；conversations 为全量会话，按 messages 降序（含 official 与 unknown），unknown_conversations 单列未分类会话数。"
+        "relations.longest_chat_streak 仅统计 friend 会话的 non_system 消息：某会话在本地自然日至少有 1 条即为活跃，先计算各会话最长连续自然日段，再选全局 days 最大者；messages 为获胜段内该好友会话的 non_system 消息数。单会话内并列取 start 更早，全局并列先取 start 更早，再按时间排序消息流中的会话首次出现顺序决胜，不使用匿名化后会变化的名称或 ID；没有好友 non_system 消息时为 {}。该指标只描述记录中的连续活跃，不推断人际关系或情绪。",
+        "group_speakers 取 non_system 消息量前 3 的群，各取消息量前 8 的已知发言人（含「我」）；发言人的 share 分母为该群 non_system 消息总数；participants 为出现过且可识别的不同 sender 数（含「我」），发送者为空或「未知」的消息合并为 unknown_sender_messages，不冒充一个人，也不计入 participants。群聊 self_share = 本人发出数 / 该群全部非系统消息数；top_speakers_share 为最多 5 位已知发言人合计消息数 / 该群全部非系统消息数，分母含未知方向与未知发送者；group_overview.self_participation_share = 有本人发言记录的群数 / 含非系统消息的群数。这些只描述当前筛选记录，不代表群地位或亲密度。",
+        f"内容：types 只统计 non_system，按 count 降序（并列按 MESSAGE_KINDS 顺序），share 分母 total_messages；top_words 使用 {word_result.method} 分词并过滤长度 <2、含数字、纯标点、URL、方括号表情与停用词（含单字中文），语料为全部保留会话的文字消息（含他人、群聊与机器人，不等于本人用词），share 分母 word_tokens_total（{word_tokens_total}，并列按词排序）；top_emojis 从文字消息 text 中提取 [..] 方括号表情（top 10）；top_stickers 取 sticker 消息 text 的描述（top 10），sticker_count 为 sticker 消息总数（含发出、收到与方向未知）。self_text / other_text 分别给出本人与他人文字消息的字符数中位数/P90（Python len，包含空文字）；question_messages 只表示文字含 ? 或 ？，链接参数也可能命中，不等于语义提问。self_top_words 仅用本人文字，share 分母 self_word_tokens_total（{self_word_result.total_tokens}），与包含所有人的 top_words 分开。small_counts.laughter 用正则 哈+ 统计连续字符，self / other 分别对应 is_self=True / False，characters 为“哈”字总数、messages 为至少含一个“哈”的文字消息数、common_runs 按次数降序且并列取较短；不作情绪判断。sticker_streak 为同一会话中相邻非系统消息均为 sticker、且相邻间隔不超过 6 小时的最长段，其他非系统消息会切断，系统消息不计也不切断；仅当该会话没有时间范围重叠的其他表情段时才提供精确链接，同秒重叠会禁链；same_calendar_day 按报告生成日的月日汇总各年 active day，年份并列时取消息较多、再取较早。",
         "匿名化与舍入：启用 anonymize 时，好友 / 群聊 / 公众号按出现顺序映射为「好友 NN」「群聊 NN」「公众号 NN」，非自己发送人按会话内出现顺序映射为「成员 NN」，「我」与「系统」保持不变；text 与 warnings 中的原名按单遍最长匹配替换为代号（仅长度 ≥2、非保留词且非纯数字的名字；纯数字名的 sender / 会话名仍会匿名），source.path 与 source.note 置空。长非文本消息（>800 字符）仅保留前 200 字符并清洗，text 与 system 消息全文清洗。匿名模式下词频榜额外过滤代号词（成员 / 好友 / 群聊 / 公众号 / 未知会话）后再计 word_tokens_total。所有比例与平均值四舍五入保留 4 位小数；全部数字均由本数据集直接计算，无采样、无补值、无 NaN/Inf。",
-        "time.yearly 在 daily 基础上按自然年汇总 total / sent / received / active_days / sent_active_days，深夜字段按消息本地年份累计；首年、末年可能不是完整自然年，不计算同比或趋势因果。",
-        "contact_insights 仅取消息量前 20 的 friend 会话（top_n=0 时不生成）：按时间排序，超过 6 小时无消息才切分新会话片段（恰好 6 小时仍属同段）；每个联系人的首个观察片段标为 left-censored，不把导入/筛选起点冒充主动发起，后续片段首条方向决定本人/对方发起，未知方向单列。响应间隔仅在同一片段内、相邻消息方向由对方→本人或本人→对方时计算，连续同方向自然形成 turn，取前一 turn 末条到后一 turn 首条；同秒反向切换记为顺序不明确而不记 0 秒。给出样本数、中位数与 nearest-rank P90；它不是已读回执，不覆盖群聊，也不用于评价关系或态度。方向/消息类型筛选会删除响应基线，工作台此时关闭该指标。",
+        "time.yearly 在 daily 基础上按自然年汇总 total / sent / received / active_days / sent_active_days，深夜字段按消息本地年份累计；首年、末年可能不是完整自然年，不计算同比或趋势因果。conversation_sessions 统计所有保留会话的观察片段：同一 conversation_id 内相邻非系统消息超过 6 小时才切段，跨会话不串段。messages_per_session 给出段内消息量中位数/P90；span 是首末消息的观察跨度，不是持续聊天时长；most_active 取段内消息数最多者，并列按开始更早、会话名与 ID 排序；left_censored 表示该会话首个观察片段，起点可能被窗口截断。方向或消息类型筛选后由工作台关闭该指标。",
+        "contact_insights 仅取消息量前 20 的 friend 会话（top_n=0 时不生成）：按时间排序，超过 6 小时无消息才切分新会话片段（恰好 6 小时仍属同段）；每个联系人的首个观察片段标为 left-censored，不把导入/筛选起点冒充主动发起，后续片段首条方向决定本人/对方发起，未知方向单列。响应间隔仅在同一片段内、相邻消息方向由对方→本人或本人→对方时计算，连续同方向自然形成 turn，取前一 turn 末条到后一 turn 首条；同秒反向切换记为顺序不明确而不记 0 秒。给出样本数、中位数与 nearest-rank P90；它不是已读回执，不覆盖群聊，也不用于评价关系或态度。quick_responses 对全部 friend 会话使用同一响应口径，within_threshold 为间隔 ≤10 秒，share 分母为各方向全部有效响应样本，不受 top_n 限制。contact_insights 另给出每段消息量、首末观察跨度，以及 two_sided_sessions：片段内同时存在本人与他人消息的数量；其占比不是回复率，未知方向不冒充任一方。方向/消息类型筛选会删除响应基线，工作台此时关闭这些指标。",
     ]
 
     warnings: list[str] = []
@@ -794,6 +1119,7 @@ def analyze(
             "已计入消息总数与时间分桶，但不计入 sent / received。"
         )
     warnings.extend(word_result.warnings)
+    warnings.extend(self_word_result.warnings)
     warnings = list(dict.fromkeys(warnings))
 
     payload = {
@@ -808,12 +1134,20 @@ def analyze(
             "hourly": hourly_out,
             "weekday": weekday_out,
             "hour_weekday": hour_weekday,
+            "conversation_sessions": conversation_sessions,
         },
         "relations": {
             "top_contacts": top_contacts,
             "top_groups": top_groups,
             "group_speakers": group_speakers,
             "contact_insights": contact_insights,
+            "longest_chat_streak": longest_chat_streak,
+            "group_overview": {
+                "groups": len(group_convs),
+                "groups_with_self_messages": sum(conv.sent > 0 for conv in group_convs),
+                "self_participation_share": _ratio(sum(conv.sent > 0 for conv in group_convs), len(group_convs)),
+            },
+            "quick_responses": quick_responses,
         },
         "content": {
             "types": types_out,
@@ -823,6 +1157,22 @@ def analyze(
             "top_emojis": top_emojis,
             "top_stickers": top_stickers,
             "sticker_count": sticker_count,
+            "self_text": {
+                "messages": len(self_texts),
+                "length": _numeric_distribution(self_text_lengths, "characters"),
+                "question_messages": self_question_messages,
+                "question_share": _ratio(self_question_messages, len(self_texts)),
+            },
+            "other_text": {
+                "messages": len(other_text_lengths),
+                "length": _numeric_distribution(other_text_lengths, "characters"),
+                "question_messages": other_question_messages,
+                "question_share": _ratio(other_question_messages, len(other_text_lengths)),
+            },
+            "self_top_words": self_top_words_out,
+            "self_word_tokens_total": self_word_result.total_tokens,
+            "self_word_method": self_word_result.method,
+            "small_counts": small_counts,
         },
         "conversations": conversations_out,
         "methodology": {"notes": notes},

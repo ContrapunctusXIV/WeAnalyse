@@ -5,7 +5,7 @@ temporary working directory and inspect the produced HTML payload. They do not
 rely on the other test modules or on their helpers.
 
 Coverage:
-* clean-directory `weanalyse demo --seed 2025` (26,180 messages / 6 highlights),
+* clean-directory `weanalyse demo --seed 2025` (26,180 messages / 7 highlights),
   payload invariants (total = sent + received + unknown, all = total + system,
   daily / monthly / hourly / weekday / hour_weekday sums and orientation);
 * the four file-based sources (legacy-ios, wda-json, wechatmsg-csv, WIF):
@@ -21,6 +21,7 @@ Coverage:
 
 from __future__ import annotations
 
+import copy
 import csv
 import json
 import os
@@ -76,6 +77,18 @@ def _payload_from_html(html: str) -> dict:
 
 def _payload_of(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _assert_anonymized_time_equal(actual: dict, expected: dict) -> None:
+    """Only the peak conversation label may change; every numeric time metric stays exact."""
+    actual_time = copy.deepcopy(actual["time"])
+    expected_time = copy.deepcopy(expected["time"])
+    actual_peak = actual_time["conversation_sessions"]["most_active"]
+    expected_peak = expected_time["conversation_sessions"]["most_active"]
+    assert actual_peak["conversation"] != expected_peak["conversation"]
+    actual_peak.pop("conversation")
+    expected_peak.pop("conversation")
+    assert actual_time == expected_time
 
 
 def _browser_available() -> bool:
@@ -205,9 +218,10 @@ def test_demo_clean_directory_seed_2025(demo_run: dict) -> None:
     assert payload["meta"]["source"]["format"] == "legacy-ios"
     assert payload["meta"]["period"]["start"] == "2025-01-01"
     assert payload["meta"]["period"]["end"] == "2025-12-31"
-    assert len(payload["highlights"]) == 6
+    assert len(payload["highlights"]) == 7
     assert [h["id"] for h in payload["highlights"]] == [
-        "peak-day", "golden-hour", "top-contact", "longest-streak", "top-word", "top-emoji",
+        "peak-day", "golden-hour", "top-contact", "longest-chat-streak",
+        "longest-streak", "top-word", "top-emoji",
     ]
     assert summary["conversations"] == 28 == summary["friends"] + summary["groups"] + summary["official"]
     assert 1_000_000 < len(html.encode("utf-8"))
@@ -260,7 +274,7 @@ def test_demo_anonymize_keeps_numbers_but_hides_names(demo_run: dict, tmp_path: 
     for key, value in base["summary"].items():
         if key not in text_derived:
             assert anon["summary"][key] == value, key
-    assert anon["time"] == base["time"]
+    _assert_anonymized_time_equal(anon, base)
     original_names = [c["name"] for c in base["relations"]["top_contacts"]]
     blob = json.dumps(anon, ensure_ascii=False)
     assert not [name for name in original_names if name and name in blob]
@@ -316,7 +330,7 @@ def test_wda_json_inspect_range_anonymize_save_json(wda_dir: Path, tmp_path: Pat
     anon = _payload_of(anon_json)
     assert anon["meta"]["anonymized"] is True
     assert anon["summary"] == payload["summary"]
-    assert anon["time"] == payload["time"]
+    _assert_anonymized_time_equal(anon, payload)
     assert [c["name"] for c in anon["relations"]["top_contacts"]] == ["好友 01"]
     assert [g["name"] for g in anon["relations"]["top_groups"]] == ["群聊 01"]
     blob = json.dumps(anon, ensure_ascii=False)
@@ -435,7 +449,7 @@ def test_cli_error_paths_are_chinese_without_tracebacks(tmp_path: Path) -> None:
     assert cp.returncode == 0
     assert "通过" in cp.stdout
     cp = _run("--version")
-    assert cp.returncode == 0 and "2.0.0" in cp.stdout
+    assert cp.returncode == 0 and "2.1.0" in cp.stdout
 
 
 # ---------------------------------------------------------------------------
@@ -478,7 +492,7 @@ def test_demo_report_offline_browser_smoke(demo_run: dict) -> None:
             )
             assert metrics["charts"] >= 5, metrics
             assert metrics["reportErrors"] == []
-            assert metrics["highlights"] == 6
+            assert metrics["highlights"] == 7
             assert metrics["scrollWidth"] <= metrics["clientWidth"] + 1, (width, metrics)
             assert console_errors == [], (width, console_errors[:3])
             assert page_errors == [], (width, page_errors[:3])

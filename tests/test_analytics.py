@@ -155,7 +155,7 @@ def test_baseline_meta(payload):
     assert payload["schema_version"] == 1
     meta = payload["meta"]
     assert meta["title"] == "测试年度报告"
-    assert meta["generator"] == "WeAnalyse 2.0.0"
+    assert meta["generator"] == "WeAnalyse 2.1.0"
     assert meta["generated_at"] == GENERATED_AT
     assert meta["timezone"] == "Asia/Shanghai"
     assert meta["source"] == {
@@ -274,6 +274,9 @@ def test_baseline_relations_exact(payload):
             "active_days": 4,
             "last_active": "2025-01-11",
             "participants": 4,
+            "self_share": 0.3,
+            "top_speakers_count": 4,
+            "top_speakers_share": 1.0,
         }
     ]
     assert relations["group_speakers"] == [
@@ -376,13 +379,15 @@ def test_baseline_highlights_exact(payload):
         "peak-day",
         "golden-hour",
         "top-contact",
+        "longest-chat-streak",
         "longest-streak",
         "top-word",
         "top-emoji",
     ]
-    assert 0 <= len(highlights) <= 6
+    assert 0 <= len(highlights) <= 7
     for item in highlights:
-        assert set(item) == {"id", "kicker", "title", "value", "body", "tone"}
+        expected_keys = {"id", "kicker", "title", "value", "body", "tone"}
+        assert set(item) == expected_keys
         assert item["tone"] in HIGHLIGHT_TONES
         assert item["kicker"] and item["title"] and item["value"] and item["body"]
     by_id = {item["id"]: item for item in highlights}
@@ -400,6 +405,12 @@ def test_baseline_highlights_exact(payload):
     assert by_id["top-contact"]["title"] == "林夏"
     assert by_id["top-contact"]["value"] == "8 条"
     assert by_id["top-contact"]["body"] == "和「林夏」的消息量占全部消息的 36.4%，在 4 个自然日里有过对话。"
+    assert by_id["longest-chat-streak"]["kicker"] == "最长连续聊天的人"
+    assert by_id["longest-chat-streak"]["title"] == "林夏"
+    assert by_id["longest-chat-streak"]["value"] == "2 天"
+    assert by_id["longest-chat-streak"]["body"] == (
+        "2025-01-06 至 2025-01-07，连续 2 天每天都有该好友会话的非系统消息；段内共 4 条。"
+    )
     assert by_id["longest-streak"]["title"] == "3 天"
     assert by_id["longest-streak"]["value"] == "1 月 6 日 – 1 月 8 日"
     assert by_id["longest-streak"]["body"] == "从 1 月 6 日到 1 月 8 日，连续 3 天每天都有消息，共 10 条。"
@@ -429,6 +440,7 @@ def test_baseline_warnings_and_methodology(payload):
         "hour_weekday[weekday][hour]",
         "peak_day",
         "longest_streak",
+        "longest_chat_streak",
     ):
         assert needle in joined
 
@@ -524,7 +536,10 @@ def test_contract_shape(payload):
     assert all(len(row) == 24 for row in time_block["hour_weekday"])
 
     relations = payload["relations"]
-    assert set(relations) >= {"top_contacts", "top_groups", "group_speakers"}
+    assert set(relations) >= {"top_contacts", "top_groups", "group_speakers", "longest_chat_streak"}
+    assert set(relations["longest_chat_streak"]) >= {
+        "name", "kind", "conversation_id", "start", "end", "days", "messages",
+    }
     for item in relations["top_contacts"]:
         assert set(item) >= {"name", "messages", "sent", "received", "share", "active_days", "last_active"}
     for item in relations["top_groups"]:
@@ -614,6 +629,120 @@ def test_ties_take_the_earlier_bucket():
     assert summary["busiest_hour"] == 10
 
 
+def test_longest_chat_streak_compares_conversations_and_counts_segment_messages():
+    busy = ("busy", "消息多但断档", "friend")
+    messages = [
+        msg(at(2025, 1, 1, 9, 0), busy, True, "我", text="第一天一"),
+        msg(at(2025, 1, 1, 9, 1), busy, False, "消息多但断档", text="第一天二"),
+        msg(at(2025, 1, 2, 9, 0), busy, True, "我", text="第二天"),
+        msg(at(2025, 1, 2, 9, 1), busy, None, "系统", "system", "系统消息不算活跃"),
+        msg(at(2025, 1, 2, 9, 0), F2, False, "阿泽", text="一"),
+        msg(at(2025, 1, 3, 9, 0), F2, True, "我", text="二"),
+        msg(at(2025, 1, 3, 10, 0), F2, False, "阿泽", text="三"),
+        msg(at(2025, 1, 4, 9, 0), F2, True, "我", text="四"),
+        msg(at(2025, 1, 5, 9, 0), F2, None, "系统", "system", "不能延长连续段"),
+        *[msg(at(2025, 1, day, 12, 0), G1, False, "群友", text="群聊不计") for day in range(1, 6)],
+    ]
+    p = analyze(make_dataset(reversed(messages)), generated_at=GENERATED_AT, top_n=0)
+    assert p["relations"]["top_contacts"] == []
+    assert p["relations"]["longest_chat_streak"] == {
+        "name": "阿泽",
+        "kind": "friend",
+        "conversation_id": "f2",
+        "start": "2025-01-02",
+        "end": "2025-01-04",
+        "days": 3,
+        "messages": 4,
+    }
+    card = next(item for item in p["highlights"] if item["id"] == "longest-chat-streak")
+    assert card["title"] == "阿泽"
+    assert card["value"] == "3 天"
+    assert card["body"] == "2025-01-02 至 2025-01-04，连续 3 天每天都有该好友会话的非系统消息；段内共 4 条。"
+
+
+def test_longest_chat_streak_tiebreaks_within_and_across_conversations():
+    messages = [
+        msg(at(2025, 1, day, 9, index), F1, True, "我", text="消息")
+        for day, count in ((1, 1), (2, 1), (5, 2), (6, 1))
+        for index in range(count)
+    ]
+    earlier = analyze(make_dataset(messages), generated_at=GENERATED_AT)["relations"]["longest_chat_streak"]
+    assert (earlier["start"], earlier["end"], earlier["days"], earlier["messages"]) == (
+        "2025-01-01", "2025-01-02", 2, 2,
+    )
+
+    def two_day_run(conv, start_day):
+        return [
+            msg(at(2025, 1, start_day + offset, 9, 0), conv, True, "我", text="消息")
+            for offset in range(2)
+        ]
+
+    early = ("early", "泽", "friend")
+    late = ("late", "阿", "friend")
+    p = analyze(make_dataset(two_day_run(late, 3) + two_day_run(early, 1)), generated_at=GENERATED_AT)
+    assert p["relations"]["longest_chat_streak"]["conversation_id"] == "early"
+
+    same_start_a = ("same-start-a", "阿泽", "friend")
+    same_start_b = ("same-start-b", "林夏", "friend")
+    p = analyze(
+        make_dataset(two_day_run(same_start_a, 1) + two_day_run(same_start_b, 1)), generated_at=GENERATED_AT,
+    )
+    assert p["relations"]["longest_chat_streak"]["conversation_id"] == "same-start-a"
+
+    same_name_a = ("same-name-a", "同名", "friend")
+    same_name_b = ("same-name-b", "同名", "friend")
+    p = analyze(
+        make_dataset(two_day_run(same_name_b, 1) + two_day_run(same_name_a, 1)), generated_at=GENERATED_AT,
+    )
+    assert p["relations"]["longest_chat_streak"]["conversation_id"] == "same-name-b"
+
+
+def test_longest_chat_streak_tiebreak_is_stable_under_anonymization():
+    first = ("b", "阿", "friend")
+    second = ("a", "张", "friend")
+    messages = [
+        msg(at(2025, 1, 1, 8, 0), first, True, "我", text="甲一"),
+        msg(at(2025, 1, 1, 8, 1), first, False, "阿", text="甲二"),
+        msg(at(2025, 1, 2, 8, 0), first, True, "我", text="甲三"),
+        msg(at(2025, 1, 2, 8, 1), first, False, "阿", text="甲四"),
+        msg(at(2025, 1, 1, 9, 0), second, True, "我", text="乙一"),
+        msg(at(2025, 1, 2, 9, 0), second, True, "我", text="乙二"),
+    ]
+    original = make_dataset(messages)
+    before = analyze(original, generated_at=GENERATED_AT)["relations"]["longest_chat_streak"]
+    after = analyze(
+        anonymize_dataset(original), generated_at=GENERATED_AT, anonymized=True,
+    )["relations"]["longest_chat_streak"]
+    keys = ("start", "end", "days", "messages")
+    assert before["conversation_id"] == "b"
+    assert after["conversation_id"] == "anon-friend-01"
+    assert {key: after[key] for key in keys} == {key: before[key] for key in keys}
+    assert after["messages"] == 4
+
+
+def test_longest_chat_streak_empty_and_single_day():
+    group_only = analyze(
+        make_dataset([msg(at(2025, 2, 1, 9, 0), G1, False, "群友", text="仅群聊")]),
+        generated_at=GENERATED_AT,
+    )
+    assert group_only["relations"]["longest_chat_streak"] == {}
+    assert "longest-chat-streak" not in {item["id"] for item in group_only["highlights"]}
+
+    messages = [
+        msg(at(2025, 2, 1, 9, 0), F1, False, "林夏", text="一"),
+        msg(at(2025, 2, 1, 9, 1), F1, True, "我", text="二"),
+        msg(at(2025, 2, 2, 9, 0), F1, None, "系统", "system", "次日只有系统消息"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    assert p["relations"]["longest_chat_streak"] == {
+        "name": "林夏", "kind": "friend", "conversation_id": "f1",
+        "start": "2025-02-01", "end": "2025-02-01", "days": 1, "messages": 2,
+    }
+    card = next(item for item in p["highlights"] if item["id"] == "longest-chat-streak")
+    assert card["value"] == "1 天"
+    assert "2025-02-01 至 2025-02-01" in card["body"] and "段内共 2 条" in card["body"]
+
+
 def boundary_messages() -> list[Message]:
     """Same instants seen from Asia/Shanghai vs UTC: 2025-01-05T15:30Z .. 22:00Z."""
     return [
@@ -635,6 +764,10 @@ def test_timezone_crosses_midnight_for_shanghai():
     assert [(item["total"], item["sent"], item["received"]) for item in p["time"]["daily"]] == [(1, 1, 0), (3, 1, 2)]
     assert summary["peak_day"] == {"date": "2025-01-06", "count": 3}
     assert summary["longest_streak"] == {"start": "2025-01-05", "end": "2025-01-06", "days": 2}
+    assert p["relations"]["longest_chat_streak"] == {
+        "name": "林夏", "kind": "friend", "conversation_id": "f1",
+        "start": "2025-01-05", "end": "2025-01-06", "days": 2, "messages": 4,
+    }
     # 23:30 Sunday, then 00:30 / 05:59 / 06:00 Monday (Shanghai).
     assert [item["total"] for item in p["time"]["hourly"] if item["total"]] == [1, 1, 1, 1]
     assert [item["hour"] for item in p["time"]["hourly"] if item["total"]] == [0, 5, 6, 23]
@@ -671,6 +804,10 @@ def test_timezone_utc_puts_everything_on_one_day():
     assert summary["late_night_ratio"] == 0.0
     assert summary["peak_day"] == {"date": "2025-01-05", "count": 4}
     assert summary["longest_streak"] == {"start": "2025-01-05", "end": "2025-01-05", "days": 1}
+    assert p["relations"]["longest_chat_streak"] == {
+        "name": "林夏", "kind": "friend", "conversation_id": "f1",
+        "start": "2025-01-05", "end": "2025-01-05", "days": 1, "messages": 4,
+    }
     matrix = p["time"]["hour_weekday"]
     assert matrix[6][15] == 1 and matrix[6][16] == 1 and matrix[6][21] == 1 and matrix[6][22] == 1
     assert sum(sum(row) for row in matrix) == 4
@@ -807,6 +944,207 @@ def test_contact_insights_sessions_and_response_distributions():
     assert insight["self_initiation_share"] == 0.5
     assert insight["self_response"] == {"samples": 4, "median_seconds": 1740, "p90_seconds": 3600}
     assert insight["other_response"] == {"samples": 3, "median_seconds": 120, "p90_seconds": 600}
+
+
+def test_conversation_sessions_distribution_peak_and_contact_context():
+    messages = [
+        msg(at(2025, 1, 1, 8, 0), F1, False, "林夏", text="一"),
+        msg(at(2025, 1, 1, 9, 0), F1, True, "我", text="二"),
+        msg(at(2025, 1, 1, 15, 0, 1), F1, True, "我", text="新片段"),
+        msg(at(2025, 1, 2, 9, 0), F1, False, "林夏", text="三"),
+        msg(at(2025, 1, 2, 9, 1), F1, True, "我", text="四"),
+        msg(at(2025, 1, 2, 9, 2), F1, False, "林夏", text="五"),
+        msg(at(2025, 1, 2, 9, 3), F1, True, "我", text="六"),
+        msg(at(2025, 1, 1, 7, 0), G1, False, "陈晨", text="群一"),
+        msg(at(2025, 1, 1, 13, 0), G1, False, "陈晨", text="恰好六小时"),
+    ]
+    p = analyze(make_dataset(reversed(messages)), generated_at=GENERATED_AT)
+    sessions = p["time"]["conversation_sessions"]
+    assert sessions["count"] == 4
+    assert sessions["messages_per_session"] == {"samples": 4, "median_messages": 2, "p90_messages": 4}
+    assert sessions["span"] == {"samples": 4, "median_seconds": 1890, "p90_seconds": 21600}
+    assert sessions["single_message_sessions"] == 1
+    assert sessions["single_message_session_share"] == 0.25
+    peak = sessions["most_active"]
+    assert peak["conversation"] == "林夏" and peak["kind"] == "friend"
+    assert peak["messages"] == 4 and peak["sent"] == 2 and peak["received"] == 2
+    assert peak["start"] == "2025-01-02T09:00:00+08:00"
+    assert peak["end"] == "2025-01-02T09:03:00+08:00"
+    assert peak["span_seconds"] == 180 and peak["left_censored"] is False
+    insight = p["relations"]["contact_insights"][0]
+    assert insight["messages_per_session"] == {"samples": 3, "median_messages": 2, "p90_messages": 4}
+    assert insight["session_span"] == {"samples": 3, "median_seconds": 180, "p90_seconds": 3600}
+    assert insight["two_sided_sessions"] == 2
+    assert insight["two_sided_session_share"] == 0.6667
+
+
+def test_conversation_sessions_sort_by_absolute_time_across_dst_fold():
+    first = utc_at(2025, 11, 2, 5, 30)   # 01:30 -04:00
+    second = utc_at(2025, 11, 2, 5, 45)  # 01:45 -04:00
+    third = utc_at(2025, 11, 2, 6, 0)    # 01:00 -05:00, 30 minutes after first
+    messages = [
+        msg(first, F1, False, "林夏", text="回拨前"),
+        msg(third, F1, False, "林夏", text="回拨后"),
+        msg(second, F1, True, "我", text="中间"),
+    ]
+    p = analyze(make_dataset(messages), timezone="America/New_York", generated_at=GENERATED_AT)
+    sessions = p["time"]["conversation_sessions"]
+    assert sessions["count"] == 1
+    assert sessions["most_active"]["start_timestamp"] == first
+    assert sessions["most_active"]["end_timestamp"] == third
+    assert sessions["most_active"]["span_seconds"] == 1800
+    assert sessions["most_active"]["start"] == "2025-11-02T01:30:00-04:00"
+    assert sessions["most_active"]["end"] == "2025-11-02T01:00:00-05:00"
+
+
+def test_group_concentration_and_participation_include_unknown_direction():
+    g2 = ("g2", "仅收到群", "group")
+    g3 = ("g3", "仅系统群", "group")
+    messages = [
+        msg(at(2025, 2, 1, 9, 0), G1, True, "我", text="本人"),
+        msg(at(2025, 2, 1, 9, 1), G1, False, "甲", text="甲一"),
+        msg(at(2025, 2, 1, 9, 2), G1, False, "甲", text="甲二"),
+        msg(at(2025, 2, 1, 9, 3), G1, False, "乙", text="乙一"),
+        msg(at(2025, 2, 1, 9, 4), G1, None, "", text="未知"),
+        msg(at(2025, 2, 1, 10, 0), g2, False, "丙", text="收到"),
+        msg(at(2025, 2, 1, 10, 0), g3, None, "系统", "system", "仅系统"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    group = p["relations"]["top_groups"][0]
+    assert group["self_share"] == 0.2
+    assert group["top_speakers_count"] == 3
+    assert group["top_speakers_share"] == 0.8
+    assert group["unknown_sender_messages"] == 1
+    assert p["relations"]["group_overview"] == {
+        "groups": 2, "groups_with_self_messages": 1, "self_participation_share": 0.5,
+    }
+    without_rankings = analyze(make_dataset(messages), generated_at=GENERATED_AT, top_n=0)
+    assert without_rankings["relations"]["top_groups"] == []
+    assert without_rankings["relations"]["group_overview"] == p["relations"]["group_overview"]
+
+
+def test_personal_text_lengths_questions_and_words_are_separate():
+    messages = [
+        msg(at(2025, 3, 1, 9, 0), F1, True, "我", text="公园"),
+        msg(at(2025, 3, 1, 9, 1), F1, True, "我", text="公园?"),
+        msg(at(2025, 3, 1, 9, 2), F1, True, "我", text="今天 去哪里？"),
+        msg(at(2025, 3, 1, 9, 3), F1, False, "林夏", text="秘密"),
+        msg(at(2025, 3, 1, 9, 4), F1, False, "林夏", text="公园 散步"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    content = p["content"]
+    assert content["self_text"] == {
+        "messages": 3,
+        "length": {"samples": 3, "median_characters": 3, "p90_characters": 7},
+        "question_messages": 2,
+        "question_share": 0.6667,
+    }
+    assert content["other_text"] == {
+        "messages": 2,
+        "length": {"samples": 2, "median_characters": 4, "p90_characters": 5},
+        "question_messages": 0,
+        "question_share": 0.0,
+    }
+    self_words = {item["word"]: item["count"] for item in content["self_top_words"]}
+    assert self_words["公园"] == 2
+    assert "秘密" not in self_words
+    assert "秘密" in {item["word"] for item in content["top_words"]}
+
+
+def test_small_counts_laughter_and_quick_responses_exact():
+    messages = [
+        msg(at(2025, 3, 2, 9, 0), F1, False, "林夏", text="哈哈"),
+        msg(at(2025, 3, 2, 9, 0, 5), F1, True, "我", text="哈哈哈哈"),
+        msg(at(2025, 3, 2, 9, 0, 15), F1, True, "我", text="哈哈"),
+        msg(at(2025, 3, 2, 9, 0, 25), F1, False, "林夏", text="哈"),
+        msg(at(2025, 3, 2, 9, 0, 40), F1, True, "我", text="哈？"),
+        msg(at(2025, 3, 2, 9, 0, 50), G1, False, "群友", text="哈哈"),
+        msg(at(2025, 3, 2, 9, 0, 51), G1, True, "我", text="哈哈"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    laughter = p["content"]["small_counts"]["laughter"]
+    assert laughter["self"] == {
+        "characters": 9, "messages": 4, "runs": 4, "longest_run": 4,
+        "common_runs": [{"length": 2, "count": 2}, {"length": 1, "count": 1}, {"length": 4, "count": 1}],
+    }
+    assert laughter["other"] == {
+        "characters": 5, "messages": 3, "runs": 3, "longest_run": 2,
+        "common_runs": [{"length": 2, "count": 2}, {"length": 1, "count": 1}],
+    }
+    assert p["relations"]["quick_responses"] == {
+        "threshold_seconds": 10,
+        "self": {"samples": 2, "within_threshold": 1, "share": 0.5},
+        "other": {"samples": 1, "within_threshold": 1, "share": 1.0},
+    }
+
+
+def test_small_counts_sticker_streak_ignores_system_but_breaks_on_text():
+    messages = [
+        msg(at(2025, 3, 3, 12, 0), F1, True, "我", "sticker", "一"),
+        msg(at(2025, 3, 3, 12, 1), F1, False, "林夏", "sticker", "二"),
+        msg(at(2025, 3, 3, 12, 1, 30), F1, None, "系统", "system", "系统事件"),
+        msg(at(2025, 3, 3, 12, 2), F1, True, "我", "sticker", "三"),
+        msg(at(2025, 3, 3, 12, 3), F1, True, "我", text="打断"),
+        msg(at(2025, 3, 3, 12, 4), F1, False, "林夏", "sticker", "单个"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    streak = p["content"]["small_counts"]["sticker_streak"]
+    assert streak["messages"] == 3 and streak["sent"] == 2 and streak["received"] == 1
+    assert streak["start_timestamp"] == at(2025, 3, 3, 12, 0)
+    assert streak["end_timestamp"] == at(2025, 3, 3, 12, 2)
+    assert streak["span_seconds"] == 120
+    assert streak["reader_range_unambiguous"] is True
+
+
+def test_same_second_order_is_stable_for_contact_and_quick_responses():
+    same_second = at(2025, 3, 4, 9, 0)
+    messages = [
+        msg(same_second, F1, False, "林夏", text="先"),
+        msg(same_second, F1, True, "我", text="同秒"),
+        msg(same_second + 5, F1, False, "林夏", text="后"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    insight = p["relations"]["contact_insights"][0]
+    assert insight["ambiguous_order_switches"] == 1
+    assert insight["self_response"]["samples"] == 0
+    assert insight["other_response"] == {"samples": 1, "median_seconds": 5, "p90_seconds": 5}
+    assert p["relations"]["quick_responses"]["self"] == {
+        "samples": 0, "within_threshold": 0, "share": 0.0,
+    }
+    assert p["relations"]["quick_responses"]["other"] == {
+        "samples": 1, "within_threshold": 1, "share": 1.0,
+    }
+
+
+def test_same_second_sticker_segments_disable_ambiguous_range_link():
+    same_second = at(2025, 3, 5, 9, 0)
+    messages = [
+        msg(same_second, F1, True, "我", "sticker", "一"),
+        msg(same_second, F1, False, "林夏", "sticker", "二"),
+        msg(same_second, F1, True, "我", text="打断"),
+        msg(same_second, F1, False, "林夏", "sticker", "三"),
+        msg(same_second, F1, True, "我", "sticker", "四"),
+    ]
+    p = analyze(make_dataset(messages), generated_at=GENERATED_AT)
+    streak = p["content"]["small_counts"]["sticker_streak"]
+    assert streak["messages"] == 2
+    assert streak["start_timestamp"] == streak["end_timestamp"] == same_second
+    assert streak["reader_range_unambiguous"] is False
+
+
+def test_small_counts_same_calendar_day_uses_generated_date():
+    messages = [
+        msg(at(2024, 12, 24, 9, 0), F1, True, "我", text="一"),
+        msg(at(2025, 12, 24, 9, 0), F1, True, "我", text="二"),
+        msg(at(2025, 12, 24, 10, 0), F1, False, "林夏", text="三"),
+        msg(at(2026, 12, 24, 9, 0), F1, True, "我", text="四"),
+        msg(at(2026, 12, 23, 9, 0), F1, True, "我", text="排除"),
+    ]
+    p = analyze(make_dataset(messages), generated_at="2026-12-24T12:00:00+08:00")
+    assert p["content"]["small_counts"]["same_calendar_day"] == {
+        "month": 12, "day": 24, "years_with_messages": 3, "messages": 4,
+        "peak_year": 2025, "peak_year_messages": 2,
+    }
 
 
 def test_yearly_buckets_sum_to_summary():
@@ -1120,8 +1458,19 @@ def test_anonymize_truncation_keeps_text_based_metrics():
     before = analyze(original, generated_at=GENERATED_AT)
     after = analyze(anon, anonymized=True, generated_at=GENERATED_AT)
     assert before["summary"] == after["summary"]
-    assert before["time"] == after["time"]
+    before_time = copy.deepcopy(before["time"])
+    after_time = copy.deepcopy(after["time"])
+    before_peak = before_time["conversation_sessions"]["most_active"]
+    after_peak = after_time["conversation_sessions"]["most_active"]
+    assert before_peak["conversation"] == "普通好友"
+    assert after_peak["conversation"] == "好友 01"
+    before_peak.pop("conversation")
+    after_peak.pop("conversation")
+    assert before_time == after_time
     assert before["content"]["top_words"] == after["content"]["top_words"]
+    assert before["content"]["self_top_words"] == after["content"]["self_top_words"]
+    assert before["content"]["self_text"] == after["content"]["self_text"]
+    assert before["content"]["other_text"] == after["content"]["other_text"]
     assert before["content"]["word_tokens_total"] == after["content"]["word_tokens_total"]
     assert before["content"]["sticker_count"] == after["content"]["sticker_count"]
 
