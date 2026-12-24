@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# cmd.exe batch files must use CRLF even when the repository stores LF.
+/run.bat text eol=crlf
+/ui.bat text eol=crlf

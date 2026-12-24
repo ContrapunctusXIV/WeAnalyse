@@ -1,6 +1,7 @@
 @echo off
+rem Keep this file ASCII-only: cmd.exe uses the system code page for BAT files.
 setlocal
-rem 双击入口：统一交给 run.bat 定位项目目录与 Python。
+rem Double-click entry point; run.bat locates the project and Python.
 call "%~dp0run.bat" ui %*
 set "WEANALYSE_EXIT=%ERRORLEVEL%"
 endlocal & exit /b %WEANALYSE_EXIT%
