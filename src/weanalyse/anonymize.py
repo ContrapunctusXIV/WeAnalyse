@@ -29,7 +29,8 @@ Rules (deterministic; based on first appearance in ``dataset.messages``):
   seconds instead of minutes.
 * ``conversation_kind``, ``is_self``, ``kind``, ``timestamp`` and message
   ordering are preserved.  The input dataset is never mutated.  The source
-  path and note are cleared so no local data path or account id leaks.
+  path and note are cleared so no local data path or account id leaks.  Private
+  media references are always dropped for the same reason.
 
 The mapping is *stable*: the same dataset always yields the same labels, and
 labels are built from counters, never from the original name.
@@ -225,6 +226,7 @@ def anonymize_dataset(dataset: Dataset) -> Dataset:
                 sender=sender,
                 kind=message.kind,
                 text=text,
+                media=None,
             )
         )
 

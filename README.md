@@ -6,10 +6,10 @@
 
 **过滤广告群 · 选择时间与章节 · 本地分析 · 单文件离线报告**
 
-[![Version](https://img.shields.io/badge/version-2.1.0-147c6b)](https://github.com/ContrapunctusXIV/WeAnalyse/releases)
+[![Version](https://img.shields.io/badge/version-2.2.0-147c6b)](https://github.com/ContrapunctusXIV/WeAnalyse/releases)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![WeChat](https://img.shields.io/badge/WeChat-4.x%20%2F%20导出文件-07C160?logo=wechat&logoColor=white)](#compatibility)
-[![License](https://img.shields.io/badge/license-GPL--3.0--only-e26d52)](LICENSE)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-e26d52)](LICENSE)
 [![Local First](https://img.shields.io/badge/local--first-100%25-172b2a)](#privacy)
 
 <img src="examples/screenshots/final/demo-hero.png" alt="WeAnalyse 使用完全虚构数据生成的年度报告封面" width="100%">
@@ -38,7 +38,7 @@ WeAnalyse 读取你**本人合法持有**的微信聊天记录，在本机完成
 | **可解释统计** | 月度趋势、日历热力、24 小时节奏、最长连续聊天的人、群内发言人、热词与表情 |
 | **本地处理** | 仅监听本机回环地址，无遥测；可选匿名化联系人、群名与发言人 |
 | **离线单文件** | 不依赖 CDN；一个 HTML 就能阅读、归档、打印，适配桌面与手机 |
-| **消息阅读器** | 轻量双栏 IM 聊天界面，按时间阅读气泡、搜索消息与切换会话；正文只保存在本机 SQLite |
+| **消息阅读器** | 轻量双栏 IM 聊天界面，按时间阅读气泡、搜索消息与切换会话；正文只保存在本机 SQLite，v2 索引支持本地图片解密、语音 WAV 与 MP4 按需播放 |
 | **五种数据源** | 微信 4.x 本机库、WDA JSON、WeChatMsg / MemoTrace CSV、旧 iOS、WIF |
 
 <a id="demo"></a>
@@ -240,6 +240,8 @@ python -m weanalyse doctor
 
 更多技术边界见 [隐私与数据源说明](docs/data-sources.md) 和 [第三方许可](docs/third-party.md)。
 消息阅读器的架构、查询语法、生命周期和开源选型见 **[本地聊天记录阅读器](docs/reader.md)**。
+
+本地图片、语音、视频的可用范围、私有媒体索引和开源许可证说明见 **[本地媒体浏览与开源组件](docs/media.md)**。旧 v1 归档仍可阅读，但需要重新导入或补建索引才能启用媒体预览。
 工作区恢复和缓存位置见 **[持久工作区](docs/workspace.md)**。
 
 ## 常见问题
@@ -311,10 +313,10 @@ python -m weanalyse demo --quiet
 
 ## 致谢与许可
 
-- **GPL-3.0-only**，详见 [LICENSE](LICENSE)。
+- **MIT + NO CLAUDE License（MITNC-1.0）**，详见 [LICENSE](LICENSE)。这是 source-available 自定义许可，不是 OSI 标准 MIT；商业使用并不被一概禁止，Anthropic/Claude 等排除方及保留权利以许可证全文为准。
 - 图表：**Apache ECharts**，Apache-2.0；中文分词：**jieba**，MIT。
 - 数据获取与研究参考：WeChatDataAnalysis、WeChatMsg / MemoTrace 等社区项目，详见 [研究记录](docs/research.md) 与 [第三方许可](docs/third-party.md)。
-- WeAnalyse 1.0（2019–2020）已归档至 [`archive/legacy-2019/`](archive/legacy-2019/README.md)，2.0 保留许可与历史。
+- WeAnalyse 1.0（2019–2020）已归档至 [`archive/legacy-2019/`](archive/legacy-2019/README.md)；已经发布的历史版本及既有副本仍按原 GPLv3 许可，本次变更不追溯改变历史发布。
 
 ---
 

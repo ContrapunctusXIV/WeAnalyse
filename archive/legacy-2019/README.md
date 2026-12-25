@@ -27,4 +27,4 @@
 
 ## 许可
 
-与新版相同：GNU General Public License v3.0（见仓库根 [LICENSE](../../LICENSE)）。原项目作者：ContrapunctusXIV 等。
+WeAnalyse 1.0 的历史发布及既有副本仍采用 GNU General Public License v3.0；原项目作者：ContrapunctusXIV 等。当前工作树的整体许可见仓库根 [LICENSE](../../LICENSE)，本次许可变更不追溯改变已经发布的历史版本。

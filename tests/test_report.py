@@ -425,6 +425,37 @@ def test_single_day_and_multi_year_payloads(sample):
     assert "最近 2020 年 4 月 14 日" in html_years
 
 
+def test_calendar_preserves_full_long_range_in_markup_and_payload(sample):
+    payload = copy.deepcopy(sample)
+    start = date(2016, 1, 1)
+    days = 2000
+    end = start + timedelta(days=days - 1)
+    payload["time"]["daily"] = [
+        {"date": (start + timedelta(days=index)).isoformat(), "total": 1, "sent": 0, "received": 1}
+        for index in range(days)
+    ]
+    payload["time"]["daily"][0]["total"] = 9999
+    payload["meta"]["period"] = {
+        "start": start.isoformat(), "end": end.isoformat(), "days": days,
+        "active_days": days, "label": "完整跨度测试",
+    }
+
+    html = render_report(payload)
+    markup = _markup_only(html)
+    data = _data_from_html(html)
+
+    assert len(data["time"]["daily"]) == days
+    assert data["time"]["daily"][0]["date"] == "2016-01-01"
+    assert data["time"]["daily"][-1]["date"] == end.isoformat()
+    assert "完整统计窗口（2016 年 1 月 1 日 至 " in markup
+    assert "2,000 个活跃日" in markup
+    assert "全时段最多的是 2016 年 1 月 1 日（9,999 条）" in markup
+    assert "最近 1,830 天" not in markup and "仅展示最近" not in markup
+    assert 'id="calendar-year"' in markup
+    assert 'value="2016"' in markup
+    assert f'value="{end.year}" selected' in markup
+
+
 @pytest.mark.parametrize(("start", "end"), [
     ("2025-05-20", "2025-05-21"),
     ("2025-01-01", "2025-01-02"),
@@ -935,7 +966,7 @@ def test_browser_handles_hostile_and_empty_payloads(tmp_path, sample):
 
 
 @pytest.mark.skipif(not _browser_available(), reason="system Chrome / Playwright not available")
-def test_browser_long_range_charts_use_their_visible_window(tmp_path, sample):
+def test_browser_long_range_calendar_covers_full_range_one_year_at_a_time(tmp_path, sample):
     from playwright.sync_api import sync_playwright
 
     payload = copy.deepcopy(sample)
@@ -945,9 +976,7 @@ def test_browser_long_range_charts_use_their_visible_window(tmp_path, sample):
         {"date": (start + timedelta(days=index)).isoformat(), "total": 1, "sent": 0, "received": 1}
         for index in range(days)
     ]
-    daily[0]["total"] = 9999  # full-window peak, outside the visible calendar
-    local_peak = daily[-1000]
-    local_peak["total"] = 500
+    daily[0]["total"] = 9999  # full-window peak in the first year
     payload["time"]["daily"] = daily
     payload["time"]["monthly"] = [
         {"month": f"{2016 + index // 12:04d}-{index % 12 + 1:02d}", "total": 100 + index,
@@ -966,7 +995,7 @@ def test_browser_long_range_charts_use_their_visible_window(tmp_path, sample):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(path.as_uri(), wait_until="load")
-        page.wait_for_function("() => document.querySelectorAll('.cal-cell:not(.cal-cell--empty)').length === 1830")
+        page.wait_for_function("() => document.querySelectorAll('.cal-cell:not(.cal-cell--empty)').length === 365")
 
         assert page.locator(".year-ring__center-small").text_content() == "近 36 个 月 消 息"
         expected_total = sum(row["total"] for row in payload["time"]["monthly"][-36:])
@@ -974,14 +1003,48 @@ def test_browser_long_range_charts_use_their_visible_window(tmp_path, sample):
         assert "全年" not in page.locator("#year-ring").get_attribute("aria-label")
 
         caption = page.locator("#calendar-figure .figure__caption").text_content()
-        assert "最近 1,830 天" in caption
-        assert "1,830 个活跃日" in caption
-        assert "2016 年 1 月 1 日" not in caption
-        peak_date = date.fromisoformat(local_peak["date"])
-        assert f"{peak_date.year} 年 {peak_date.month} 月 {peak_date.day} 日" in caption
-        assert "500 条" in caption
+        assert "完整统计窗口" in caption
+        assert "2016 年 1 月 1 日 至 2025 年 12 月 31 日" in caption
+        assert f"{days:,} 个活跃日" in caption
+        assert "全时段最多的是 2016 年 1 月 1 日（9,999 条）" in caption
+        assert "最近 1,830 天" not in caption and "仅展示最近" not in caption
+
+        # The latest year is the default, while every year remains directly accessible.
+        assert page.locator("#calendar-year option").count() == 10
+        assert page.locator("#calendar-year").input_value() == "2025"
+        assert page.locator("#calendar-prev").is_enabled()
+        assert not page.locator("#calendar-next").is_enabled()
+        assert page.locator('.cal-cell[data-date="2025-12-31"]').count() == 1
+        assert page.locator(".cal-cell--peak").count() == 0
+        assert page.evaluate("() => document.querySelectorAll('.cal-cell').length") < 400
+        page.click("#calendar-prev")
+        assert page.locator("#calendar-year").input_value() == "2024"
+        page.click("#calendar-next")
+        assert page.locator("#calendar-year").input_value() == "2025"
+
+        page.select_option("#calendar-year", "2016")
+        page.wait_for_function("() => document.querySelectorAll('.cal-cell:not(.cal-cell--empty)').length === 366")
+        assert page.locator('.cal-cell[data-date="2016-01-01"]').count() == 1
+        assert not page.locator("#calendar-prev").is_enabled()
+        assert page.locator("#calendar-next").is_enabled()
+        assert page.evaluate("() => document.querySelectorAll('.cal-cell').length") < 400
         peak_tip = page.locator(".cal-cell--peak").get_attribute("data-tip")
-        assert "该时段最多" in peak_tip and "全年最多" not in peak_tip
+        assert "全时段最多" in peak_tip and "9,999 条" in peak_tip
+        assert "2016 年 1 月 1 日" in page.locator("#calendar-view").text_content()
+        assert f"{days:,} 个活跃日" in page.locator("#calendar-figure .figure__caption").text_content()
+
+        # Controls wrap on narrow screens; print keeps the selected annual grid and full summary.
+        for width in (390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_function(
+                "() => document.documentElement.scrollWidth <= window.innerWidth + 1",
+                timeout=5000,
+            )
+        page.emulate_media(media="print")
+        assert not page.locator("#calendar-controls").is_visible()
+        assert page.locator("#calendar-view").is_visible()
+        assert page.locator("#calendar-figure .figure__caption").is_visible()
+        page.emulate_media(media="screen")
         assert errors == []
         browser.close()
 

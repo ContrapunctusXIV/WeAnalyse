@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import weanalyse.workspace_store as workspace_store
-from weanalyse.models import Dataset, Message, SourceInfo
+from weanalyse.models import Dataset, MediaRef, Message, SourceInfo
 from weanalyse.workspace_store import WorkspaceStore, default_workspace_dir
 
 
@@ -20,6 +20,7 @@ def _message(
     conversation_id: str = "wxid_chat",
     is_self: bool | None = False,
     kind: str = "text",
+    media: MediaRef | None = None,
 ) -> Message:
     return Message(
         timestamp=timestamp,
@@ -30,6 +31,20 @@ def _message(
         sender="发送者 <script>alert('name')</script>",
         kind=kind,
         text=text,
+        media=media,
+    )
+
+
+def _media() -> MediaRef:
+    return MediaRef(
+        provider="wechat4",
+        source_root="D:/xwechat_files",
+        account="wxid_private",
+        conversation_id="wxid_chat",
+        local_id=42,
+        local_type=3,
+        shard="message/message_7.db",
+        server_id=9001,
     )
 
 
@@ -77,7 +92,7 @@ def test_round_trip_recovers_after_original_source_disappears(tmp_path):
         [
             _message(1_700_000_000, large_text, is_self=None, kind="system"),
             _message(1_700_000_000, xss_text, conversation_id="wxid_other", is_self=True),
-            _message(1_700_000_001, "最后一条", is_self=False),
+            _message(1_700_000_001, "最后一条", is_self=False, kind="image", media=_media()),
         ],
     )
     store = WorkspaceStore(tmp_path / "workspace")
@@ -93,7 +108,7 @@ def test_round_trip_recovers_after_original_source_disappears(tmp_path):
     saved = store.save(original, caller_state)
     original_path.unlink()
 
-    assert saved["schema_version"] == 1
+    assert saved["schema_version"] == 2
     assert saved["messages"] == 3
     assert saved["saved_at"].endswith("Z")
     assert saved["saved_at"] != caller_state["saved_at"]
@@ -109,7 +124,9 @@ def test_round_trip_recovers_after_original_source_disappears(tmp_path):
     snapshot_path = store.root / saved["snapshot"]
     assert snapshot_path.read_bytes().startswith(b"SQLite format 3\x00")
     with sqlite3.connect(snapshot_path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+        stored_media = connection.execute("SELECT media_json FROM messages WHERE position = 2").fetchone()
+        assert json.loads(stored_media[0])["shard"] == "message/message_7.db"
 
     loaded = store.load()
     assert loaded is not None
@@ -118,12 +135,54 @@ def test_round_trip_recovers_after_original_source_disappears(tmp_path):
     assert restored == original
     assert restored.messages[0].is_self is None
     assert restored.messages[1].text == xss_text
+    assert restored.messages[2].media == _media()
     assert [message.timestamp for message in restored.messages] == [
         1_700_000_000,
         1_700_000_000,
         1_700_000_001,
     ]
     assert not original_path.exists()
+
+
+def test_load_v1_snapshot_remains_compatible(tmp_path):
+    store = WorkspaceStore(tmp_path / "workspace")
+    saved = store.save(
+        _dataset(tmp_path / "source.csv", [_message(123, "v1 正文", kind="image", media=_media())]),
+        {"session_id": "v1-session"},
+    )
+    snapshot_path = store.root / saved["snapshot"]
+    with sqlite3.connect(snapshot_path) as connection:
+        connection.execute("ALTER TABLE messages DROP COLUMN media_json")
+        connection.execute("PRAGMA user_version = 1")
+    state = dict(saved, schema_version=1)
+    (store.root / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+    loaded = store.load()
+
+    assert loaded is not None
+    state, restored = loaded
+    assert state["schema_version"] == 1
+    assert restored.messages[0].text == "v1 正文"
+    assert restored.messages[0].kind == "image"
+    assert restored.messages[0].media is None
+
+
+def test_corrupt_media_json_only_drops_reference(tmp_path):
+    store = WorkspaceStore(tmp_path / "workspace")
+    saved = store.save(
+        _dataset(tmp_path / "source.csv", [_message(123, "正文仍然可读", kind="image", media=_media())]),
+        {},
+    )
+    with sqlite3.connect(store.root / saved["snapshot"]) as connection:
+        connection.execute("UPDATE messages SET media_json = ?", ("{not-json",))
+
+    loaded = store.load()
+
+    assert loaded is not None
+    restored = loaded[1]
+    assert restored.messages[0].text == "正文仍然可读"
+    assert restored.messages[0].kind == "image"
+    assert restored.messages[0].media is None
 
 
 def test_atomic_state_failure_preserves_previous_snapshot(tmp_path, monkeypatch):
@@ -182,7 +241,7 @@ def test_update_state_does_not_rewrite_snapshot(tmp_path):
     assert updated["dataset_source"] == saved["dataset_source"]
     assert updated["warnings"] == saved["warnings"]
     assert updated["messages"] == 1
-    assert updated["schema_version"] == 1
+    assert updated["schema_version"] == 2
     assert updated["saved_at"] != "forged"
     assert updated["timezone"] == "UTC"
     loaded = store.load()

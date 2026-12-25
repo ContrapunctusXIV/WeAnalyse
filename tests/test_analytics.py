@@ -155,7 +155,7 @@ def test_baseline_meta(payload):
     assert payload["schema_version"] == 1
     meta = payload["meta"]
     assert meta["title"] == "测试年度报告"
-    assert meta["generator"] == "WeAnalyse 2.1.0"
+    assert meta["generator"] == "WeAnalyse 2.2.0"
     assert meta["generated_at"] == GENERATED_AT
     assert meta["timezone"] == "Asia/Shanghai"
     assert meta["source"] == {

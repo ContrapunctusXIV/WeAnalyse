@@ -449,7 +449,7 @@ def test_cli_error_paths_are_chinese_without_tracebacks(tmp_path: Path) -> None:
     assert cp.returncode == 0
     assert "通过" in cp.stdout
     cp = _run("--version")
-    assert cp.returncode == 0 and "2.1.0" in cp.stdout
+    assert cp.returncode == 0 and "2.2.0" in cp.stdout
 
 
 # ---------------------------------------------------------------------------

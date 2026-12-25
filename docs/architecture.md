@@ -1,6 +1,6 @@
 # WeAnalyse 2.0 · 架构与设计决策
 
-> 版本：2.1.0 · 维护日期：2026-12-24
+> 版本：2.2.0 · 维护日期：2026-12-25
 > 配套文档：[GOALS.md](./GOALS.md)（目标与验收）、[CONTRACT.md](./CONTRACT.md)（实现契约）、[research.md](./research.md)（证据）、
 > [data-sources.md](./data-sources.md)（数据获取）、[migration.md](./migration.md)（1.0 → 2.0）。
 

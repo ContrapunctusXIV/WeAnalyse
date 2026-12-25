@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -10,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from weanalyse.webapp import create_server
+from weanalyse.webapp import ImportWorkspace, create_server
 
 CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 TZ = ZoneInfo("Asia/Shanghai")
@@ -134,6 +135,61 @@ def test_complete_filter_and_report_flow_in_chrome(tmp_path: Path):
         assert page_errors == []
         assert console_errors == []
         assert failed_requests == []
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.skipif(not _browser_available(), reason="system Chrome / Playwright not available")
+def test_restored_workspace_can_confirm_preview_in_chrome(tmp_path: Path):
+    from playwright.sync_api import sync_playwright
+
+    source = _write_source(tmp_path / "saved-source")
+    cache = tmp_path / "saved-workspace"
+    saved = ImportWorkspace(state_dir=cache)
+    imported = saved.inspect(source)
+    saved.save_ui_state(imported["session_id"], {"selection": {"exclude_conversation_ids": ["deals@chatroom"]}})
+    saved.close()
+
+    server = create_server(port=0, quiet=True, state_dir=cache)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    errors = []
+
+    def delayed(route):
+        time.sleep(0.8)
+        route.continue_()
+
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=str(CHROME), headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route("**/api/workspace", delayed)
+            page.route("**/api/preview", delayed)
+            page.goto(f"http://127.0.0.1:{server.server_port}/", wait_until="domcontentloaded")
+
+            page.locator("#scan-progress").wait_for(state="visible")
+            assert "正在恢复本机工作区" in page.locator("#scan-progress-title").inner_text()
+            page.locator("#step-2").wait_for(state="visible", timeout=15000)
+            assert page.locator("#stat-messages").inner_text() == "6"
+            assert page.locator("#scan-progress").is_hidden()
+            third_step = page.locator('.steps [data-go-step="3"]')
+            assert third_step.is_enabled()
+            assert page.locator("#preview-messages").inner_text() == "—"
+
+            third_step.click()
+            page.locator("#filter-progress").wait_for(state="visible")
+            assert "无需重新扫描" in page.locator("#filter-progress-detail").inner_text()
+            assert page.locator("#to-report-button").is_disabled()
+            page.locator("#step-3").wait_for(state="visible", timeout=15000)
+            assert page.locator("#preview-messages").inner_text() == "3"
+            assert page.locator("#preview-conversations").inner_text() == "1"
+            assert page.locator("#filter-progress").is_hidden()
+            assert page.locator("#generate-button").is_enabled()
+            assert errors == []
+            browser.close()
     finally:
         server.shutdown()
         server.server_close()

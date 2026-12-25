@@ -2,6 +2,7 @@
 
 (() => {
   const byId = (id) => document.getElementById(id);
+  const conversationScroll = byId("conversation-scroll");
   const conversationList = byId("conversation-list");
   const conversationStatus = byId("conversation-status");
   const moreConversations = byId("more-conversations");
@@ -76,8 +77,13 @@
     nextBeforeId: null,
     messageRequest: 0,
     conversationRequest: 0,
+    loadingConversations: false,
     loadingMessages: false,
   };
+
+  const activeMedia = new Set();
+  let mediaObserver = null;
+  let mediaTargets = new WeakMap();
 
   function currentConversation() {
     return state.conversations.find((item) => item.conversation_ref === state.selectedRef) || state.selectedSnapshot;
@@ -132,7 +138,10 @@
     window.history.replaceState(null, "", `${window.location.pathname}${suffix ? `?${suffix}` : ""}${window.location.hash}`);
   }
 
-  function renderConversations() {
+  function renderConversations(preserveScroll = true) {
+    const previousScrollTop = conversationScroll.scrollTop;
+    const active = document.activeElement;
+    const focusedRef = active && active.dataset ? active.dataset.conversationRef : null;
     conversationList.textContent = "";
     for (const conversation of state.conversations) {
       const item = makeElement("li");
@@ -163,22 +172,45 @@
       conversationList.append(item);
     }
     moreConversations.hidden = !state.conversationsHaveMore;
+    moreConversations.textContent = state.conversationsHaveMore ? "加载更多会话" : "";
+    conversationScroll.scrollTop = preserveScroll ? previousScrollTop : 0;
+    if (focusedRef) {
+      const replacement = Array.from(conversationList.querySelectorAll("button")).find(
+        (button) => button.dataset.conversationRef === focusedRef,
+      );
+      if (replacement) replacement.focus({ preventScroll: true });
+    }
   }
 
   async function loadConversations(append = false) {
+    if (append && state.loadingConversations) return;
+    if (append && (!state.conversationsHaveMore || state.nextConversationOffset === null)) return;
     const request = ++state.conversationRequest;
+    state.loadingConversations = true;
     moreConversations.disabled = true;
+    conversationScroll.setAttribute("aria-busy", "true");
     if (!append) conversationStatus.textContent = "正在加载会话…";
-    const offset = append ? (state.nextConversationOffset || 0) : 0;
+    else moreConversations.textContent = "正在加载…";
+    const offset = append ? state.nextConversationOffset : 0;
     try {
       const payload = await requestJson("/reader-api/conversations", {
         q: state.conversationQuery, limit: 100, offset,
       });
       if (request !== state.conversationRequest) return;
-      state.conversations = append ? state.conversations.concat(payload.conversations) : payload.conversations;
+      const combined = append ? state.conversations.concat(payload.conversations) : payload.conversations;
+      const seen = new Set();
+      state.conversations = combined.filter((item) => {
+        if (seen.has(item.conversation_ref)) return false;
+        seen.add(item.conversation_ref);
+        return true;
+      });
       state.conversationsHaveMore = Boolean(payload.has_more);
       state.nextConversationOffset = payload.next_offset;
-      conversationStatus.textContent = state.conversations.length ? "" : (state.conversationQuery ? "没有匹配的会话。" : "归档中没有会话。");
+      conversationStatus.textContent = state.conversations.length
+        ? (state.conversationsHaveMore
+          ? `已加载 ${state.conversations.length} 个会话，滚动到底部自动加载更多。`
+          : `共 ${state.conversations.length} 个会话。`)
+        : (state.conversationQuery ? "没有匹配的会话。" : "归档中没有会话。");
       if (!state.selectedRef && state.filters.conversation) {
         const match = state.conversations.find((item) => item.conversation === state.filters.conversation);
         if (match) state.selectedRef = match.conversation_ref;
@@ -187,19 +219,35 @@
         const selected = state.conversations.find((item) => item.conversation_ref === state.selectedRef);
         if (selected) state.selectedSnapshot = selected;
       }
-      renderConversations();
+      renderConversations(append);
       updateHeader();
+      window.requestAnimationFrame(() => {
+        if (request === state.conversationRequest) maybeLoadMoreConversations();
+      });
     } catch (error) {
       if (request !== state.conversationRequest) return;
       conversationStatus.textContent = `会话加载失败：${error.message}`;
       if (!append) {
         state.conversations = [];
         state.conversationsHaveMore = false;
-        renderConversations();
+        state.nextConversationOffset = null;
+        renderConversations(false);
       }
     } finally {
-      if (request === state.conversationRequest) moreConversations.disabled = false;
+      if (request === state.conversationRequest) {
+        state.loadingConversations = false;
+        moreConversations.disabled = false;
+        conversationScroll.setAttribute("aria-busy", "false");
+        moreConversations.textContent = state.conversationsHaveMore ? "加载更多会话" : "";
+      }
     }
+  }
+
+  function maybeLoadMoreConversations() {
+    if (!state.conversationsHaveMore || state.loadingConversations) return;
+    if (conversationScroll.clientHeight === 0 || conversationScroll.getClientRects().length === 0) return;
+    const distance = conversationScroll.scrollHeight - conversationScroll.scrollTop - conversationScroll.clientHeight;
+    if (distance <= 160) void loadConversations(true);
   }
 
   function updateHeader() {
@@ -271,12 +319,207 @@
     messageList.append(item);
   }
 
+  function messagePresentation(message) {
+    const value = message.presentation;
+    return {
+      label: value && typeof value.label === "string" ? value.label : (messageKinds[message.kind] || "其他"),
+      summary: value && typeof value.summary === "string" ? value.summary : (message.text || ""),
+      metadata: value && Array.isArray(value.metadata) ? value.metadata : [],
+      hasRawPayload: Boolean(value && value.has_raw_payload),
+      media: value && value.media && typeof value.media === "object" ? value.media : null,
+    };
+  }
+
+  function appendMetadata(container, metadata) {
+    const rows = metadata.filter((entry) => entry && typeof entry === "object" && String(entry.value ?? ""));
+    if (!rows.length) return;
+    const list = makeElement("dl", "message-metadata");
+    for (const entry of rows) {
+      list.append(
+        makeElement("dt", "", String(entry.label || entry.key || "元数据")),
+        makeElement("dd", "", String(entry.value)),
+      );
+    }
+    container.append(list);
+  }
+
+  function appendRawMetadata(container, message, presentation) {
+    if (!presentation.hasRawPayload) return;
+    const details = makeElement("details", "message-raw");
+    const summary = makeElement("summary", "", "查看原始元数据");
+    const raw = makeElement("pre", "message-raw-content", message.text || "（无原始元数据）");
+    details.append(summary, raw);
+    container.append(details);
+  }
+
+  function appendMediaUnavailable(container, reason) {
+    container.append(makeElement(
+      "p", "media-unavailable",
+      reason || "本地媒体不可用，无法预览或播放；仅展示现有摘要和元数据。",
+    ));
+  }
+
+  function validatedMediaUrl(value) {
+    if (typeof value !== "string" || !value) return null;
+    try {
+      const url = new URL(value, window.location.href);
+      if (url.origin !== window.location.origin || url.username || url.password) return null;
+      if (!/^\/reader-api\/media\/[0-9a-fA-F]{32}$/.test(url.pathname)) return null;
+      return `${url.pathname}${url.search}`;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  function stopMediaElement(element) {
+    if (element.tagName === "AUDIO" || element.tagName === "VIDEO") {
+      element.pause();
+    }
+    element.removeAttribute("src");
+    if (element.tagName === "AUDIO" || element.tagName === "VIDEO") {
+      // Resetting a media element aborts its outstanding resource request.
+      element.load();
+    }
+    element.remove();
+  }
+
+  function clearMedia() {
+    if (mediaObserver) {
+      mediaObserver.disconnect();
+      mediaObserver = null;
+    }
+    mediaTargets = new WeakMap();
+    const entries = Array.from(activeMedia);
+    activeMedia.clear();
+    for (const entry of entries) {
+      entry.active = false;
+      stopMediaElement(entry.element);
+      entry.preview.remove();
+    }
+  }
+
+  function failMedia(entry) {
+    if (!entry.active) return;
+    entry.active = false;
+    activeMedia.delete(entry);
+    if (mediaObserver) mediaObserver.unobserve(entry.preview);
+    stopMediaElement(entry.element);
+    const notice = makeElement(
+      "p", "media-unavailable", "本地媒体加载失败，无法预览或播放；仅展示现有摘要和元数据。",
+    );
+    entry.preview.replaceWith(notice);
+  }
+
+  function loadVisibleMedia(entry) {
+    if (!entry.active || entry.started) return;
+    entry.started = true;
+    if (mediaObserver) mediaObserver.unobserve(entry.preview);
+    entry.preview.dataset.mediaState = entry.kind === "image" ? "loading" : "loaded";
+    entry.preview.setAttribute("aria-busy", entry.kind === "image" ? "true" : "false");
+    entry.element.setAttribute("src", entry.url);
+  }
+
+  function observeMedia(entry) {
+    activeMedia.add(entry);
+    mediaTargets.set(entry.preview, entry);
+    if (!mediaObserver) {
+      mediaObserver = new IntersectionObserver((records) => {
+        for (const record of records) {
+          if (!record.isIntersecting) continue;
+          const visibleEntry = mediaTargets.get(record.target);
+          if (visibleEntry) loadVisibleMedia(visibleEntry);
+        }
+      }, { root: messagesScroll, rootMargin: "0px", threshold: 0 });
+    }
+    mediaObserver.observe(entry.preview);
+  }
+
+  function appendAvailableMedia(container, message, presentation) {
+    const media = presentation.media;
+    if (!media) return;
+    if (media.status === "unavailable") {
+      appendMediaUnavailable(container, media.reason);
+      return;
+    }
+    const expectedKind = { image: "image", sticker: "image", voice: "audio", video: "video" }[message.kind];
+    if (media.status !== "available" || !expectedKind) return;
+    const url = validatedMediaUrl(media.url);
+    if (media.kind !== expectedKind || !url) {
+      appendMediaUnavailable(container, "媒体地址或类型无效，无法预览或播放；仅展示现有摘要和元数据。");
+      return;
+    }
+
+    const preview = makeElement("div", "media-preview");
+    preview.dataset.mediaKind = expectedKind;
+    preview.dataset.mediaState = "idle";
+    preview.setAttribute("aria-busy", "false");
+    let element;
+    if (expectedKind === "image") {
+      element = document.createElement("img");
+      element.loading = "lazy";
+      element.decoding = "async";
+      element.alt = presentation.summary || presentation.label || "图片";
+    } else {
+      element = document.createElement(expectedKind === "audio" ? "audio" : "video");
+      element.controls = true;
+      element.preload = "none";
+      element.setAttribute("aria-label", presentation.label || (expectedKind === "audio" ? "语音" : "视频"));
+      if (expectedKind === "video") element.playsInline = true;
+    }
+    element.className = "lazy-media";
+    preview.append(element);
+    container.append(preview);
+
+    const entry = { preview, element, kind: expectedKind, url, active: true, started: false };
+    element.addEventListener("error", () => failMedia(entry));
+    if (expectedKind === "image") {
+      element.addEventListener("load", () => {
+        if (!entry.active) return;
+        preview.dataset.mediaState = "loaded";
+        preview.setAttribute("aria-busy", "false");
+      });
+    }
+    observeMedia(entry);
+  }
+
+  function appendNonTextContent(bubble, message) {
+    const presentation = messagePresentation(message);
+    const knownKind = Object.prototype.hasOwnProperty.call(messageKinds, message.kind) ? message.kind : "other";
+    const symbols = { image: "▧", voice: "♪", video: "▶", sticker: "☺", system: "i", other: "◇" };
+    bubble.dataset.kind = knownKind;
+    const content = makeElement("div", "nontext-content");
+    const heading = makeElement("div", "nontext-heading");
+    const symbol = makeElement("span", "nontext-symbol", symbols[knownKind] || "□");
+    symbol.setAttribute("aria-hidden", "true");
+    heading.append(symbol, makeElement("strong", "nontext-title", presentation.label));
+    content.append(heading);
+    if (presentation.summary && presentation.summary !== presentation.label) {
+      content.append(makeElement("p", "message-text message-summary", presentation.summary));
+    } else if (!presentation.summary) {
+      content.append(makeElement("p", "message-summary-empty", "没有可用文本摘要。"));
+    }
+    appendAvailableMedia(content, message, presentation);
+    appendMetadata(content, presentation.metadata);
+    appendRawMetadata(content, message, presentation);
+    bubble.append(content);
+  }
+
   function appendMessage(message) {
     if (message.kind === "system") {
       const system = makeElement("li", "system-message");
+      const presentation = messagePresentation(message);
       const text = makeElement("p", "message-text");
-      text.append(makeElement("span", "kind-tag", "系统"), document.createTextNode(message.text || "（无文本摘要）"));
+      text.append(
+        makeElement("span", "kind-tag", "系统通知"),
+        document.createTextNode(presentation.summary || "（无文本摘要，可查看原始元数据）"),
+      );
       system.append(text);
+      appendMetadata(system, presentation.metadata);
+      appendRawMetadata(system, message, presentation);
+      const parts = localParts(message.local_time);
+      const time = makeElement("time", "message-time", parts.time);
+      if (parts.dateTime) time.dateTime = parts.dateTime;
+      system.append(time);
       messageList.append(system);
       return;
     }
@@ -291,7 +534,8 @@
       item.append(context);
     }
     const bubble = makeElement("div", "message-bubble");
-    bubble.append(makeElement("p", "message-text", message.text || "（空消息）"));
+    if (message.kind === "text") bubble.append(makeElement("p", "message-text", message.text || "（空消息）"));
+    else appendNonTextContent(bubble, message);
     const footer = makeElement("div", "message-footer");
     if (message.kind !== "text") footer.append(makeElement("span", "kind-tag", messageKinds[message.kind] || "其他"));
     const parts = localParts(message.local_time);
@@ -306,6 +550,7 @@
   function renderMessages(preserveScroll) {
     const previousHeight = messagesScroll.scrollHeight;
     const previousTop = messagesScroll.scrollTop;
+    clearMedia();
     messageList.textContent = "";
     const chronological = state.sort === "timestamp" || state.sort === "local_time";
     const visible = chronological && state.direction === "DESC"
@@ -345,6 +590,7 @@
     messagesScroll.setAttribute("aria-busy", "true");
     loadEarlier.disabled = true;
     if (!append) {
+      clearMedia();
       state.messages = [];
       state.hasEarlier = false;
       state.nextBeforeId = null;
@@ -476,12 +722,15 @@
   });
 
   moreConversations.addEventListener("click", () => void loadConversations(true));
+  conversationScroll.addEventListener("scroll", maybeLoadMoreConversations);
   loadEarlier.addEventListener("click", () => void loadMessages(true));
   byId("back-to-conversations").addEventListener("click", () => {
+    clearMedia();
     document.body.classList.remove("chat-open");
     const buttons = Array.from(conversationList.querySelectorAll("button"));
     const selected = buttons.find((button) => button.dataset.conversationRef === state.selectedRef);
     (selected || byId("conversation-search")).focus();
+    window.requestAnimationFrame(maybeLoadMoreConversations);
   });
 
   async function initialize() {
@@ -491,7 +740,7 @@
     renderFilters();
     updateHeader();
     await loadConversations(false);
-    if (!state.selectedRef && !deepLink.globalInitial && state.conversations.length) {
+    if (!state.selectedRef && !deepLink.globalInitial && !state.filters.conversation && state.conversations.length) {
       state.selectedRef = state.conversations[0].conversation_ref;
       state.selectedSnapshot = state.conversations[0];
       state.filters.conversation_ref = state.selectedRef;

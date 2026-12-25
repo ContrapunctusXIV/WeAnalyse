@@ -11,6 +11,7 @@ from datetime import date, datetime, time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 __all__ = [
+    "MediaRef",
     "Message",
     "SourceInfo",
     "Dataset",
@@ -115,6 +116,20 @@ def normalize_conversation_kind(value: object) -> str:
     return "unknown"
 
 
+@dataclass(frozen=True, slots=True)
+class MediaRef:
+    """Opaque source-specific locator for one private media object."""
+
+    provider: str
+    source_root: str
+    account: str
+    conversation_id: str
+    local_id: int
+    local_type: int
+    shard: str
+    server_id: int = 0
+
+
 @dataclass(slots=True)
 class Message:
     """One normalized message row.
@@ -129,6 +144,7 @@ class Message:
         sender: Display name; "我" for the account owner and "系统" for system messages.
         kind: One of MESSAGE_KINDS.
         text: Plain text content for text messages; a short summary/raw payload otherwise.
+        media: Optional private media locator; never required to read the message body.
     """
 
     timestamp: int
@@ -139,6 +155,7 @@ class Message:
     sender: str
     kind: str
     text: str
+    media: MediaRef | None = None
 
 
 @dataclass(slots=True)

@@ -49,7 +49,6 @@ Known limitations
 from __future__ import annotations
 
 import importlib
-import os
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -58,7 +57,7 @@ from datetime import time as dt_time
 from pathlib import Path
 from typing import Any, Mapping
 
-from ..models import Dataset, Message, get_zoneinfo, normalize_message_kind, parse_date
+from ..models import Dataset, MediaRef, Message, get_zoneinfo, normalize_message_kind, parse_date
 from ._common import (
     SourceError,
     clean_text,
@@ -287,6 +286,43 @@ def strip_group_sender_prefix(content: str, expected: str | None = None) -> tupl
     if prefix.isdigit() and prefix != (expected or ""):
         return None, content
     return prefix, match.group(2)
+
+
+def _media_ref(
+    db: Any,
+    exported: Mapping[str, Any],
+    *,
+    conversation_id: str,
+    shard: object,
+) -> MediaRef | None:
+    """Build a locator only when every required source field is reliable."""
+    local_type = coerce_int(exported.get("type_code"))
+    if local_type is None:
+        local_type = coerce_int(exported.get("local_type"))
+    if local_type is None:
+        return None
+    if local_type not in {3, 34, 43} and WECHAT4_TYPE_KINDS.get(local_type) != "sticker":
+        return None
+
+    local_id = coerce_int(exported.get("local_id"))
+    source_root = str(getattr(db, "db_dir", "") or "")
+    account = str(getattr(db, "account", "") or "")
+    shard_name = str(shard or "")
+    if not all((source_root, account, conversation_id, shard_name)) or local_id is None or local_id <= 0:
+        return None
+    server_id = coerce_int(exported.get("server_id"))
+    if server_id is not None and server_id < 0:
+        return None
+    return MediaRef(
+        provider="wechat4",
+        source_root=source_root,
+        account=account,
+        conversation_id=conversation_id,
+        local_id=local_id,
+        local_type=local_type,
+        shard=shard_name,
+        server_id=0 if server_id is None else server_id,
+    )
 
 
 def normalize_wechat4_row(
@@ -530,7 +566,7 @@ def _load_via_workdir(
                 sender_map = db._name2id_map(conn) or {}
             except (sqlite3.Error, AttributeError):
                 sender_map = {}
-            shard_name = os.path.basename(rel)
+            shard_name = str(db._shard_label(conn) or "")
             for table in tables:
                 md5 = table[4:]
                 username = str(md5_index.get(md5, "") or "")
@@ -604,6 +640,9 @@ def _load_via_workdir(
                         except ValueError:
                             stats["bad_time"] += 1
                             continue
+                        message.media = _media_ref(
+                            db, exported, conversation_id=username, shard=shard_name
+                        )
                         local_id = exported.get("local_id")
                         try:
                             lid = int(local_id)
@@ -670,7 +709,9 @@ def _load_via_get_messages(
     page = 500
 
     for chat in chats:
-        username = str(chat.get("username") or chat.get("md5") or "").strip()
+        chat_username = str(chat.get("username") or "").strip()
+        username = chat_username or str(chat.get("md5") or "").strip()
+        conversation_id = username or str(chat.get("md5") or "unknown")
         conversation_name = str(chat.get("name") or username or "未命名会话").strip()
         if "@chatroom" in username:
             conv_kind = "group"
@@ -709,6 +750,9 @@ def _load_via_get_messages(
                 except ValueError:
                     stats["bad_time"] += 1
                     continue
+                message.media = _media_ref(
+                    db, row, conversation_id=chat_username, shard=row.get("shard")
+                )
                 local_id = raw.get("local_id")
                 try:
                     lid = int(local_id)
@@ -716,7 +760,6 @@ def _load_via_get_messages(
                     lid = 0
                 record = ((message.timestamp, str(raw.get("shard") or ""), lid), message)
                 server_id = coerce_int(row.get("server_id"))
-                conversation_id = username or str(chat.get("md5") or "unknown")
                 if server_id is not None and server_id > 0:
                     server_key = (conversation_id, server_id)
                     previous_index = seen_server_ids.get(server_key)

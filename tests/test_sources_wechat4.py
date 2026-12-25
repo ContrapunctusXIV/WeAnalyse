@@ -11,6 +11,7 @@ import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -241,6 +242,7 @@ class FakeWeChatDB:
 
     def __init__(self, workdir: Path, *, md5_index: dict, nicknames: dict, wxid: str = "wxid_me"):
         self.workdir = str(workdir)
+        self.db_dir = str(workdir)
         self.wxid = wxid
         self.account = "wxid_example_account_59c9"
         self._md5_index = md5_index
@@ -255,6 +257,10 @@ class FakeWeChatDB:
 
     def _name2id_map(self, conn):
         return {int(row[0]): str(row[1]) for row in conn.execute("SELECT rowid, user_name FROM Name2Id")}
+
+    def _shard_label(self, conn):
+        database_path = conn.execute("PRAGMA database_list").fetchone()[2]
+        return "shard-" + Path(database_path).name
 
     def _build_md5_index(self):
         return dict(self._md5_index)
@@ -373,9 +379,19 @@ def test_wechat4_workdir_sql_path_filters_window_and_normalizes(tmp_path, monkey
     assert by_text["群公告：欢迎新人"].is_self is None
     assert by_text["没有前缀"].sender == "未知" and by_text["没有前缀"].is_self is None
     assert by_text["视频"].kind == "video" and by_text["视频"].is_self is None
+    video_media = by_text["视频"].media
+    assert video_media is not None
+    assert video_media.provider == "wechat4"
+    assert video_media.source_root == fake.db_dir
+    assert video_media.account == fake.account
+    assert video_media.conversation_id == "9001@chatroom"
+    assert (video_media.local_id, video_media.local_type, video_media.server_id) == (6, 43, 1006)
+    assert video_media.shard == "shard-message__message_0.db"
+    assert by_text["大家好"].media is None
     assert by_text["hello"].kind == "other"
     assert by_text["[图片]"].kind == "image"
     assert by_text["动画表情"].kind == "sticker"
+    assert by_text["动画表情"].media.local_id == 13
     assert by_text["¥88.00"].kind == "transfer" and by_text["¥88.00"].is_self is True
     assert by_text["带空格的正文\n第二行"].sender == "阿航"
     assert by_text["边界结束"].timestamp == HI
@@ -384,6 +400,11 @@ def test_wechat4_workdir_sql_path_filters_window_and_normalizes(tmp_path, monkey
     assert single.conversation_kind == "friend" and single.conversation_name == "林夏"
     assert single.sender == "林夏" and single.is_self is False
     assert by_text["在的"].is_self is True and by_text["在的"].sender == "我"
+    group_image = next(message for message in dataset.messages if message.conversation_id == "9001@chatroom" and message.kind == "image")
+    friend_image = next(message for message in dataset.messages if message.conversation_id == "wxid_linxia" and message.kind == "image")
+    assert (group_image.media.local_id, group_image.media.server_id) == (12, 1012)
+    assert (friend_image.media.local_id, friend_image.media.server_id) == (103, 1103)
+    assert friend_image.media.shard == "shard-message__message_0.db"
 
     official = by_text["今日新闻"]
     assert official.conversation_kind == "official" and official.conversation_name == "每日新闻"
@@ -452,6 +473,8 @@ def test_wechat4_workdir_deduplicates_positive_server_id_across_shards(tmp_path,
             (900, 1001, 1, 1000001, 2, LO + 1, "wxid_member:\n大家好", None),
             # Same text/time shape but a different server_id is a distinct message.
             (901, 2001, 1, 1000002, 2, LO + 1, "wxid_member:\n大家好", None),
+            # A duplicate media row keeps the first shard's precise locator.
+            (902, 1012, 3, 1000012, 2, LO + 420, "[图片]", None),
         ],
     )
     conn.commit()
@@ -462,7 +485,54 @@ def test_wechat4_workdir_deduplicates_positive_server_id_across_shards(tmp_path,
 
     assert [message.text for message in dataset.messages].count("大家好") == 2
     assert len(dataset.messages) == 17
-    assert any("1 条重复消息" in warning and "server_id" in warning for warning in dataset.warnings)
+    assert any("2 条重复消息" in warning and "server_id" in warning for warning in dataset.warnings)
+    group_images = [
+        message for message in dataset.messages
+        if message.conversation_id == "9001@chatroom" and message.kind == "image"
+    ]
+    assert len(group_images) == 1
+    assert group_images[0].media.local_id == 12
+    assert group_images[0].media.shard == "shard-message__message_0.db"
+
+
+def test_wechat4_media_ref_whitelist_and_required_fields():
+    db = SimpleNamespace(db_dir="D:/xwechat_files", account="wxid_account")
+    exported = {"local_id": 9, "type_code": 3, "server_id": 99}
+
+    for local_type in (3, 34, 43, 47, 11000, 73014455032):
+        reference = wechat4._media_ref(
+            db, dict(exported, type_code=local_type), conversation_id="wxid_chat", shard="exact-shard"
+        )
+        assert reference is not None and reference.local_type == local_type
+
+    for local_type in (1, 49, 219043332145, 777777):
+        assert wechat4._media_ref(
+            db, dict(exported, type_code=local_type), conversation_id="wxid_chat", shard="exact-shard"
+        ) is None
+
+    assert wechat4._media_ref(
+        db, {"local_id": 9, "type_code": 3}, conversation_id="wxid_chat", shard="exact-shard"
+    ).server_id == 0
+    assert wechat4._media_ref(
+        db, dict(exported, local_id=None), conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(
+        db, dict(exported, local_id=0), conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(
+        db, dict(exported, type_code=None, local_type=None), conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(
+        db, dict(exported, server_id=-1), conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(
+        SimpleNamespace(db_dir="", account="wxid_account"), exported, conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(
+        SimpleNamespace(db_dir="root", account=""), exported, conversation_id="wxid_chat", shard="exact-shard"
+    ) is None
+    assert wechat4._media_ref(db, exported, conversation_id="", shard="exact-shard") is None
+    assert wechat4._media_ref(db, exported, conversation_id="wxid_chat", shard="") is None
 
 
 def test_wechat4_date_window_bounds_and_validation():
@@ -484,6 +554,7 @@ def test_wechat4_date_window_bounds_and_validation():
 class FallbackDB:
     wxid = "wxid_me"
     account = "wxid_example_account_59c9"
+    db_dir = "D:/xwechat_files"
 
     def _nickname_index(self):
         return {"wxid_member": "阿航", "wxid_me": "我自己"}
@@ -499,7 +570,8 @@ class FallbackDB:
             {"local_id": 3, "type": "文本", "sender_username": "wxid_member", "create_time": LO + 200,
              "content": "wxid_member:\n第三条", "sort_seq": 3, "shard": "message__message_0.db"},
             {"local_id": 2, "type": "图片", "sender_username": "wxid_member", "create_time": LO + 100,
-             "content": "[图片]", "sort_seq": 2, "shard": "message__message_0.db"},
+             "content": "[图片]", "sort_seq": 2, "shard": "shard-message__message_0.db", "local_type": 3,
+             "server_id": 202},
             {"local_id": 1, "type": "文本", "sender_username": "wxid_me", "create_time": LO + 50,
              "content": "第一条", "sort_seq": 1, "shard": "message__message_0.db"},
         ]
@@ -514,6 +586,14 @@ def test_wechat4_falls_back_to_get_messages_with_warning(tmp_path, monkeypatch):
     assert texts == ["第一条", "[图片]", "第三条"]
     assert dataset.messages[0].sender == "我" and dataset.messages[0].is_self is True
     assert dataset.messages[1].kind == "image"
+    fallback_media = dataset.messages[1].media
+    assert fallback_media is not None
+    assert fallback_media.provider == "wechat4"
+    assert fallback_media.source_root == FallbackDB.db_dir
+    assert fallback_media.account == FallbackDB.account
+    assert fallback_media.conversation_id == "9001@chatroom"
+    assert (fallback_media.local_id, fallback_media.local_type, fallback_media.server_id) == (2, 3, 202)
+    assert fallback_media.shard == "shard-message__message_0.db"
     assert dataset.messages[2].sender == "阿航"
     assert any("私有 SQL 接口不可用" in w for w in dataset.warnings)
     assert any("已降级为 get_messages 分页读取" in w for w in dataset.warnings)

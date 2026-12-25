@@ -452,75 +452,75 @@
 
   /* ------------------------------ calendar heatmap ------------------------------ */
 
-  var calendarState = { truncated: false, rangeText: '' };
+  var calendarState = {
+    ready: false, start: null, end: null, years: [], selectedYear: 0,
+    dailyMap: {}, rangeText: '', activeDays: 0, peakDate: '', peakValue: 0,
+    q25: 0, q50: 0, q75: 0
+  };
+
+  function fullCalendarSummary() {
+    var summary = '完整统计窗口（' + calendarState.rangeText + '）有 ' + fmtInt(calendarState.activeDays) + ' 个活跃日';
+    if (calendarState.peakDate) {
+      summary += '；全时段最多的是 ' + dateLabel(calendarState.peakDate, true) +
+        '（' + fmtInt(calendarState.peakValue) + ' 条）';
+    }
+    return summary + '。';
+  }
+
   function calendarHint() {
     var hint = document.getElementById('calendar-hint');
     var scroll = document.getElementById('calendar-scroll');
     if (!hint || !scroll) return;
+    if (!calendarState.ready) { hint.hidden = true; return; }
     var scrollable = scroll.scrollWidth > scroll.clientWidth + 4;
-    if (calendarState.truncated) {
-      hint.textContent = '时间跨度较长，仅展示最近 1,830 天（' + calendarState.rangeText + '）。左右滑动查看 →';
+    if (calendarState.years.length > 1) {
+      hint.textContent = scrollable
+        ? '← 左右滑动查看 ' + calendarState.selectedYear + ' 年；上方切换年份，浏览完整时间范围 →'
+        : '上方切换年份，浏览 ' + calendarState.rangeText + ' 的完整日历。';
       hint.hidden = false;
     } else if (scrollable) {
-      hint.textContent = '← 左右滑动，查看完整一年 →';
+      hint.textContent = '← 左右滑动，查看 ' + calendarState.selectedYear + ' 年完整日历 →';
       hint.hidden = false;
     } else {
       hint.hidden = true;
     }
   }
 
-  function buildCalendar() {
+  function renderCalendarYear(year) {
     var host = document.getElementById('calendar');
-    if (!host) return;
-    var daily = getDaily();
-    if (!daily.length) return;
+    if (!host || !calendarState.ready) return;
+    year = Math.round(num(year));
+    var yearIndex = calendarState.years.indexOf(year);
+    if (yearIndex < 0) return;
+    calendarState.selectedYear = year;
 
-    var dailyMap = {};
-    daily.forEach(function (r) { dailyMap[r.date] = r; });
-
-    var period = obj(obj(RAW.meta).period);
-    var start = parseISODate(period.start), end = parseISODate(period.end);
-    if (!start || !end || start.getTime() > end.getTime()) {
-      start = parseISODate(daily[0].date); end = parseISODate(daily[daily.length - 1].date);
-    }
-    if (!start || !end) return;
+    var yearStart = parseISODate(year + '-01-01');
+    var yearEnd = parseISODate(year + '-12-31');
+    var start = calendarState.start.getTime() > yearStart.getTime() ? calendarState.start : yearStart;
+    var end = calendarState.end.getTime() < yearEnd.getTime() ? calendarState.end : yearEnd;
     var totalDays = Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
-    var MAX_DAYS = 1830;
-    var truncated = false;
-    if (totalDays > MAX_DAYS) { start = addDays(end, -(MAX_DAYS - 1)); totalDays = MAX_DAYS; truncated = true; }
-    calendarState.truncated = truncated;
-    calendarState.rangeText = dateLabel(isoOfDate(start), true) + ' 至 ' + dateLabel(isoOfDate(end), true);
-
-    var dates = [], totalsArr = [];
+    var dates = [];
     for (var i = 0; i < totalDays; i++) {
       var iso = isoOfDate(addDays(start, i));
       dates.push(iso);
-      totalsArr.push(dailyMap[iso] ? dailyMap[iso].total : 0);
     }
-    var positives = totalsArr.filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
-    function quantile(p) {
-      if (!positives.length) return 0;
-      return positives[Math.min(positives.length - 1, Math.floor((positives.length - 1) * p))];
-    }
-    var q25 = quantile(.25), q50 = quantile(.5), q75 = quantile(.75);
+
     function levelOf(v) {
       if (v <= 0) return 0;
-      if (v <= q25) return 1;
-      if (v <= q50) return 2;
-      if (v <= q75) return 3;
+      if (v <= calendarState.q25) return 1;
+      if (v <= calendarState.q50) return 2;
+      if (v <= calendarState.q75) return 3;
       return 4;
     }
-    var peakVal = Math.max.apply(null, totalsArr);
-    var peakIndex = -1;
-    for (var p = 0; p < totalsArr.length; p++) { if (totalsArr[p] === peakVal) { peakIndex = p; break; } }
-    if (peakVal <= 0) peakIndex = -1;
 
-    var multi = isMultiYear();
     var startWeek = (start.getUTCDay() + 6) % 7;
-    var gridStart = addDays(start, -startWeek);
     var weeks = Math.ceil((startWeek + totalDays) / 7);
-
     host.textContent = '';
+    host.setAttribute('data-year', String(year));
+    host.setAttribute('data-range-start', isoOfDate(calendarState.start));
+    host.setAttribute('data-range-end', isoOfDate(calendarState.end));
+    host.setAttribute('data-active-days', String(calendarState.activeDays));
+
     var months = document.createElement('div');
     months.className = 'calendar__months';
     var labeled = {};
@@ -535,16 +535,12 @@
       var best = '', bestN = 0;
       for (var key in counts) { if (counts[key] > bestN) { best = key; bestN = counts[key]; } }
       if (best && !labeled[best]) {
-        var mo = +best.slice(5, 7);
-        var show = multi ? (mo === 1 || mo === 4 || mo === 7 || mo === 10) : true;
-        if (show) {
-          var sp = document.createElement('span');
-          sp.className = 'calendar__month';
-          sp.textContent = multi ? (best.slice(0, 4) + '.' + mo) : (mo + '月');
-          sp.style.left = 'calc(' + w + ' * (var(--cal-cell) + var(--cal-gap)))';
-          months.appendChild(sp);
-          labeled[best] = true;
-        }
+        var sp = document.createElement('span');
+        sp.className = 'calendar__month';
+        sp.textContent = (+best.slice(5, 7)) + '月';
+        sp.style.left = 'calc(' + w + ' * (var(--cal-cell) + var(--cal-gap)))';
+        months.appendChild(sp);
+        labeled[best] = true;
       }
     }
 
@@ -566,6 +562,7 @@
     grid.style.gridAutoFlow = 'column';
     grid.style.gridAutoColumns = 'var(--cal-cell)';
     grid.style.gap = 'var(--cal-gap)';
+    var gridFragment = document.createDocumentFragment();
 
     for (var w2 = 0; w2 < weeks; w2++) {
       for (var k2 = 0; k2 < 7; k2++) {
@@ -576,28 +573,118 @@
           cell.setAttribute('aria-hidden', 'true');
         } else {
           var dayIso = dates[idx2];
-          var rec = dailyMap[dayIso] || { total: 0, sent: 0, received: 0 };
-          var lvl = levelOf(rec.total);
-          cell.className = 'cal-cell cal-cell--' + lvl + (idx2 === peakIndex ? ' cal-cell--peak' : '');
+          var rec = calendarState.dailyMap[dayIso] || { total: 0, sent: 0, received: 0 };
+          var isPeak = dayIso === calendarState.peakDate;
+          cell.className = 'cal-cell cal-cell--' + levelOf(rec.total) + (isPeak ? ' cal-cell--peak' : '');
           var tip = dateLabel(dayIso, true) + ' · ' + fmtInt(rec.total) + ' 条';
           if (rec.total > 0) tip += '（发出 ' + fmtInt(rec.sent) + ' · 收到 ' + fmtInt(rec.received) + '）';
-          if (idx2 === peakIndex) tip += ' · 该时段最多';
+          if (isPeak) tip += ' · 全时段最多';
           cell.setAttribute('data-tip', tip);
+          cell.setAttribute('data-date', dayIso);
         }
-        grid.appendChild(cell);
+        gridFragment.appendChild(cell);
       }
     }
+    grid.appendChild(gridFragment);
     body.appendChild(grid);
     host.appendChild(months);
     host.appendChild(body);
-    var calendarScope = truncated ? '最近 1,830 天' : '统计窗口';
-    var calendarSummary = calendarScope + '（' + calendarState.rangeText + '）有 ' + fmtInt(positives.length) + ' 个活跃日';
-    if (peakIndex >= 0) calendarSummary += '；该时段最多的是 ' + dateLabel(dates[peakIndex], true) + '（' + fmtInt(peakVal) + ' 条）';
-    calendarSummary += '。';
-    host.setAttribute('aria-label', '日历热力图：' + calendarSummary + '悬停格子可查看当天详情。');
-    var calendarCaption = document.querySelector('#calendar-figure .figure__caption');
-    if (calendarCaption) calendarCaption.textContent = calendarSummary;
+
+    var select = document.getElementById('calendar-year');
+    var prev = document.getElementById('calendar-prev');
+    var next = document.getElementById('calendar-next');
+    if (select) select.value = String(year);
+    if (prev) {
+      prev.disabled = yearIndex <= 0;
+      prev.setAttribute('aria-label', yearIndex > 0 ? '查看 ' + calendarState.years[yearIndex - 1] + ' 年' : '没有上一年');
+    }
+    if (next) {
+      next.disabled = yearIndex >= calendarState.years.length - 1;
+      next.setAttribute('aria-label', yearIndex < calendarState.years.length - 1 ? '查看 ' + calendarState.years[yearIndex + 1] + ' 年' : '没有下一年');
+    }
+    var viewText = year + ' 年 · ' + dateLabel(isoOfDate(start), true) + ' 至 ' + dateLabel(isoOfDate(end), true) +
+      '，共 ' + fmtInt(totalDays) + ' 天';
+    setText('calendar-view', viewText);
+
+    var summary = fullCalendarSummary();
+    host.setAttribute('aria-label', '日历热力图：' + summary + '当前显示 ' + viewText + '。悬停格子可查看当天详情。');
+    var caption = document.querySelector('#calendar-figure .figure__caption');
+    if (caption) {
+      caption.textContent = summary + (calendarState.years.length > 1
+        ? '按年切换可查看完整起止范围内的每一天；当前为 ' + year + ' 年。' : '');
+    }
     calendarHint();
+  }
+
+  function buildCalendar() {
+    var host = document.getElementById('calendar');
+    if (!host) return;
+    var daily = getDaily();
+    if (!daily.length) return;
+
+    calendarState.dailyMap = {};
+    daily.forEach(function (r) { calendarState.dailyMap[r.date] = r; });
+
+    var period = obj(obj(RAW.meta).period);
+    var start = parseISODate(period.start), end = parseISODate(period.end);
+    if (!start || !end || start.getTime() > end.getTime()) {
+      start = parseISODate(daily[0].date); end = parseISODate(daily[daily.length - 1].date);
+    }
+    if (!start || !end) return;
+    var startIso = isoOfDate(start), endIso = isoOfDate(end);
+    calendarState.start = start;
+    calendarState.end = end;
+    calendarState.rangeText = dateLabel(isoOfDate(start), true) + ' 至 ' + dateLabel(isoOfDate(end), true);
+
+    var positives = [];
+    calendarState.activeDays = 0;
+    calendarState.peakDate = '';
+    calendarState.peakValue = 0;
+    daily.forEach(function (row) {
+      if (row.date < startIso || row.date > endIso || row.total <= 0) return;
+      positives.push(row.total);
+      calendarState.activeDays += 1;
+      if (row.total > calendarState.peakValue) {
+        calendarState.peakValue = row.total;
+        calendarState.peakDate = row.date;
+      }
+    });
+    positives.sort(function (a, b) { return a - b; });
+    function quantile(p) {
+      if (!positives.length) return 0;
+      return positives[Math.min(positives.length - 1, Math.floor((positives.length - 1) * p))];
+    }
+    calendarState.q25 = quantile(.25);
+    calendarState.q50 = quantile(.5);
+    calendarState.q75 = quantile(.75);
+    calendarState.years = [];
+    for (var year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year++) calendarState.years.push(year);
+    calendarState.ready = true;
+
+    var select = document.getElementById('calendar-year');
+    if (select) {
+      select.textContent = '';
+      var options = document.createDocumentFragment();
+      calendarState.years.forEach(function (item) {
+        var option = document.createElement('option');
+        option.value = String(item);
+        option.textContent = item + ' 年';
+        options.appendChild(option);
+      });
+      select.appendChild(options);
+      select.addEventListener('change', function () { renderCalendarYear(select.value); });
+    }
+    var prev = document.getElementById('calendar-prev');
+    var next = document.getElementById('calendar-next');
+    if (prev) prev.addEventListener('click', function () {
+      var index = calendarState.years.indexOf(calendarState.selectedYear);
+      if (index > 0) renderCalendarYear(calendarState.years[index - 1]);
+    });
+    if (next) next.addEventListener('click', function () {
+      var index = calendarState.years.indexOf(calendarState.selectedYear);
+      if (index >= 0 && index < calendarState.years.length - 1) renderCalendarYear(calendarState.years[index + 1]);
+    });
+    renderCalendarYear(end.getUTCFullYear());
   }
 
   /* -------------------------------- word cloud -------------------------------- */

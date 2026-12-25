@@ -71,9 +71,16 @@ function setBusy(busy, title, detail) {
     $(selector).disabled = busy;
   });
   $("#scan-progress").hidden = !busy || state.step !== 1;
+  $("#filter-progress").hidden = !busy || state.step !== 2;
   $("#generation-status").hidden = !busy || state.step !== 3;
-  if (title) $("#scan-progress-title").textContent = title;
-  if (detail) $("#scan-progress-detail").textContent = detail;
+  if (title) {
+    $("#scan-progress-title").textContent = title;
+    $("#filter-progress-title").textContent = title;
+  }
+  if (detail) {
+    $("#scan-progress-detail").textContent = detail;
+    $("#filter-progress-detail").textContent = detail;
+  }
 }
 
 async function api(path, options = {}) {
@@ -274,6 +281,9 @@ function scheduleStateSave() {
 }
 
 async function restoreWorkspace() {
+  $("#scan-progress-title").textContent = "正在恢复本机工作区…";
+  $("#scan-progress-detail").textContent = "正在读取已保存快照并恢复筛选，不会重新扫描原始聊天目录。";
+  $("#scan-progress").hidden = false;
   try {
     const result = await api("/api/workspace", { json: {} });
     updatePersistence(result.persistence);
@@ -281,6 +291,8 @@ async function restoreWorkspace() {
     if (result.persistence?.error) showError(new Error(result.persistence.error));
   } catch (error) {
     showError(error);
+  } finally {
+    $("#scan-progress").hidden = true;
   }
 }
 
@@ -314,7 +326,7 @@ function goStep(step) {
   });
   $$("[data-go-step]").forEach((button) => {
     const target = Number(button.dataset.goStep);
-    if (button.closest(".steps")) button.disabled = target > 1 && (!state.session || (target === 3 && !state.preview));
+    if (button.closest(".steps")) button.disabled = target > 1 && !state.session;
   });
   window.scrollTo({ top: Math.max(0, $(".steps").offsetTop - 18), behavior: "smooth" });
 }
@@ -411,7 +423,7 @@ function updateSelectionCounter() {
   if (!state.session) return;
   $("#selection-counter").textContent = `${formatNumber(state.selected.size)} / ${formatNumber(state.session.inventory.length)} 已选`;
   $$("[data-go-step=\"3\"]").forEach((button) => {
-    if (button.closest(".steps")) button.disabled = !state.preview;
+    if (button.closest(".steps")) button.disabled = !state.session;
   });
 }
 
@@ -467,7 +479,7 @@ async function prepareReport() {
   clearError();
   try {
     const selection = buildSelection();
-    setBusy(true);
+    setBusy(true, "正在确认筛选…", "正在统计保留的消息和会话，大型数据需要稍等；无需重新扫描。");
     const preview = await api("/api/preview", { json: { session_id: state.session.session_id, selection } });
     if (!preview.kept_messages) throw new Error("当前筛选没有保留任何消息，请调整会话、类型或方向。");
     state.preview = preview;

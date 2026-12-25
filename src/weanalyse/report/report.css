@@ -270,6 +270,13 @@ section[id] { scroll-margin-top: 76px; }
 
 .cal-legend { display: flex; align-items: center; gap: 6px; padding-top: 4px; font-size: 10px; color: var(--muted); white-space: nowrap; }
 .cal-legend__ramp { display: block; width: 82px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #e9e1d0 0%, #f0c8b7 28%, #e1a087 52%, #ca6d50 76%, #9d3d27 100%); }
+.calendar-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.calendar-nav { min-height: 34px; padding: 4px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: transparent; color: var(--ink); font-size: 11px; white-space: nowrap; }
+.calendar-nav:hover:not(:disabled) { border-color: var(--coral); color: var(--coral-deep); background: rgba(191, 75, 50, .05); }
+.calendar-nav:disabled { opacity: .38; cursor: default; }
+.calendar-year-control { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.calendar-year-control select { max-width: 100%; min-height: 34px; padding: 3px 26px 3px 9px; border: 1px solid var(--line-2); border-radius: 3px; background: var(--paper-2); color: var(--ink); font: inherit; cursor: pointer; }
+.calendar-view { margin-bottom: 4px; color: var(--muted); font-size: 11px; line-height: 1.65; text-align: center; }
 .calendar-scroll { overflow-x: auto; padding: 2px 0 6px; scrollbar-width: thin; }
 .calendar { min-width: max-content; }
 .calendar__months { position: relative; height: 20px; margin-left: 22px; }
@@ -715,6 +722,10 @@ section[id] { scroll-margin-top: 76px; }
   .chart--heatmap { height: 300px; }
   .chart--hourly, .chart--weekday { height: 240px; }
   .chart--donut { height: 250px; }
+  .figure--calendar { --cal-cell: 8px; --cal-gap: 2px; }
+  .calendar-scroll { overflow: visible; }
+  .calendar { min-width: 0; }
+  .calendar-view { color: #333; }
   .word-cloud { height: 380px; }
   .site-footer { background: #fff; color: #333; border-top: 1px solid #999; }
   .site-footer__name, .site-footer__note, .site-footer__meta, .site-footer__tag { color: #333; }

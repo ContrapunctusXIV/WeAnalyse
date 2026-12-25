@@ -28,10 +28,12 @@
         <span>会话</span><span>最近消息</span>
       </div>
       <p class="compact-status" id="conversation-status" role="status" aria-live="polite"></p>
-      <ul class="conversation-list" id="conversation-list"></ul>
-      <button class="more-conversations secondary-button" id="more-conversations" type="button" hidden>
-        加载更多会话
-      </button>
+      <div class="conversation-scroll" id="conversation-scroll" tabindex="0" aria-label="会话，滚动到底部加载更多">
+        <ul class="conversation-list" id="conversation-list"></ul>
+        <button class="more-conversations secondary-button" id="more-conversations" type="button" hidden>
+          加载更多会话
+        </button>
+      </div>
       <footer class="sidebar-footer">
         <span class="privacy-dot" aria-hidden="true"></span>
         数据来自当前 WeAnalyse 归档

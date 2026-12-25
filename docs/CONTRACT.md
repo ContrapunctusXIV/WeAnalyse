@@ -7,7 +7,7 @@
 
 ```
 src/weanalyse/
-  __init__.py          Lead     版本号：__version__ = "2.1.0"
+  __init__.py          Lead     版本号：__version__ = "2.2.0"
   models.py            Lead     Message / SourceInfo / Dataset / 常量 / 日期过滤
   sources/             data     4 个适配器 + detect_format + load_dataset + write_interchange
   demo.py              data     合成演示数据（legacy-ios 结构）

@@ -19,11 +19,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .models import Dataset, Message, SourceInfo
+from .models import Dataset, MediaRef, Message, SourceInfo
 
 __all__ = ["WorkspaceStore", "default_workspace_dir"]
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
+_READABLE_SCHEMA_VERSIONS = frozenset({1, 2})
 _STATE_FILENAME = "state.json"
 _SNAPSHOT_PATTERN = re.compile(r"snapshot-[0-9a-f]{32}\.sqlite3")
 _STATE_TEMP_PATTERN = re.compile(r"\.state-[0-9a-f]{32}\.tmp")
@@ -67,6 +68,45 @@ def _encode_state(state: dict[str, Any]) -> str:
         raise ValueError("Workspace state must contain only JSON-compatible values.") from exc
 
 
+def _encode_media(media: MediaRef | None) -> str | None:
+    if media is None:
+        return None
+    return json.dumps(
+        {
+            "provider": media.provider,
+            "source_root": media.source_root,
+            "account": media.account,
+            "conversation_id": media.conversation_id,
+            "local_id": media.local_id,
+            "local_type": media.local_type,
+            "shard": media.shard,
+            "server_id": media.server_id,
+        },
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+
+
+def _decode_media(encoded: object) -> MediaRef | None:
+    """Discard only a damaged media reference, never its containing message."""
+    if encoded is None:
+        return None
+    try:
+        payload = json.loads(encoded)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    string_fields = ("provider", "source_root", "account", "conversation_id", "shard")
+    integer_fields = ("local_id", "local_type", "server_id")
+    if any(not isinstance(payload.get(field), str) for field in string_fields):
+        return None
+    payload["server_id"] = payload.get("server_id", 0)
+    if any(type(payload.get(field)) is not int for field in integer_fields):
+        return None
+    return MediaRef(**{field: payload[field] for field in (*string_fields, *integer_fields)})
+
+
 def _message_rows(dataset: Dataset) -> Iterator[tuple[object, ...]]:
     """Stream rows into sqlite3 without building a second row collection."""
     for position, message in enumerate(dataset.messages):
@@ -80,6 +120,7 @@ def _message_rows(dataset: Dataset) -> Iterator[tuple[object, ...]]:
             message.sender,
             message.kind,
             message.text,
+            _encode_media(message.media),
         )
 
 
@@ -198,7 +239,7 @@ class WorkspaceStore:
                 self.last_error = "工作区缓存快照缺失或路径无效。"
                 return None
             try:
-                messages = self._read_messages(snapshot_path, state["messages"])
+                messages = self._read_messages(snapshot_path, state["messages"], state["schema_version"])
             except (OSError, sqlite3.Error, TypeError, ValueError) as exc:
                 self.last_error = f"工作区缓存快照无法读取：{exc}"
                 return None
@@ -269,7 +310,8 @@ class WorkspaceStore:
                         is_self INTEGER,
                         sender TEXT NOT NULL,
                         kind TEXT NOT NULL,
-                        text TEXT NOT NULL
+                        text TEXT NOT NULL,
+                        media_json TEXT
                     )
                     """
                 )
@@ -277,8 +319,8 @@ class WorkspaceStore:
                     """
                     INSERT INTO messages (
                         position, timestamp, conversation_id, conversation_name,
-                        conversation_kind, is_self, sender, kind, text
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        conversation_kind, is_self, sender, kind, text, media_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     _message_rows(dataset),
                 )
@@ -286,18 +328,19 @@ class WorkspaceStore:
             connection.close()
 
     @staticmethod
-    def _read_messages(path: Path, expected_count: int) -> list[Message]:
+    def _read_messages(path: Path, expected_count: int, expected_version: int) -> list[Message]:
         # Read-only mode ensures recovery never creates or modifies a database.
         connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             connection.execute("PRAGMA query_only = ON")
             version = connection.execute("PRAGMA user_version").fetchone()
-            if version != (_SCHEMA_VERSION,):
+            if expected_version not in _READABLE_SCHEMA_VERSIONS or version != (expected_version,):
                 raise ValueError("Unsupported workspace snapshot version.")
+            media_column = ", media_json" if expected_version == 2 else ", NULL"
             cursor = connection.execute(
-                """
+                f"""
                 SELECT timestamp, conversation_id, conversation_name,
-                       conversation_kind, is_self, sender, kind, text
+                       conversation_kind, is_self, sender, kind, text{media_column}
                 FROM messages ORDER BY position
                 """
             )
@@ -313,6 +356,7 @@ class WorkspaceStore:
                         sender=row[5],
                         kind=row[6],
                         text=row[7],
+                        media=_decode_media(row[8]),
                     )
                 )
                 if len(messages) > expected_count:
@@ -336,7 +380,9 @@ class WorkspaceStore:
 
     @staticmethod
     def _valid_state(state: object) -> bool:
-        if not isinstance(state, dict) or state.get("schema_version") != _SCHEMA_VERSION:
+        if not isinstance(state, dict) or type(state.get("schema_version")) is not int:
+            return False
+        if state["schema_version"] not in _READABLE_SCHEMA_VERSIONS:
             return False
         if type(state.get("messages")) is not int or state["messages"] < 0:
             return False

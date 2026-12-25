@@ -1,15 +1,18 @@
 """Tests for the shared data model (Lead-owned)."""
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError, fields
 from datetime import date, datetime
 
 import pytest
 
 import weanalyse
+from weanalyse.anonymize import anonymize_dataset
 from weanalyse.models import (
     CONVERSATION_KINDS,
     MESSAGE_KINDS,
     Dataset,
+    MediaRef,
     Message,
     SourceInfo,
     dataset_date_range,
@@ -38,13 +41,42 @@ def _ds(messages: list[Message]) -> Dataset:
 
 
 def test_version():
-    assert weanalyse.__version__ == "2.1.0"
+    assert weanalyse.__version__ == "2.2.0"
 
 
 def test_kind_constants_are_consistent():
     assert "text" in MESSAGE_KINDS
     assert "system" in MESSAGE_KINDS
     assert set(CONVERSATION_KINDS) == {"friend", "group", "official", "unknown"}
+
+
+def test_media_ref_contract_and_message_backward_compatible_construction():
+    positional = (1, "wxid_chat", "会话", "friend", False, "朋友", "image", "正文")
+    message = Message(*positional)
+    assert message.media is None
+
+    reference = MediaRef("wechat4", "D:/xwechat_files", "wxid_me", "wxid_chat", 7, 3, "message/0.db")
+    assert reference.server_id == 0
+    assert [field.name for field in fields(MediaRef)] == [
+        "provider", "source_root", "account", "conversation_id", "local_id", "local_type", "shard", "server_id",
+    ]
+    assert not hasattr(reference, "__dict__")
+    with pytest.raises(FrozenInstanceError):
+        reference.shard = "other.db"
+
+    assert Message(*positional, media=reference).media == reference
+
+
+def test_anonymize_dataset_drops_private_media_reference():
+    reference = MediaRef("wechat4", "private-root", "private-account", "c1", 7, 3, "private-shard")
+    message = _msg(1)
+    message.media = reference
+    original = _ds([message])
+
+    anonymized = anonymize_dataset(original)
+
+    assert anonymized.messages[0].media is None
+    assert original.messages[0].media == reference
 
 
 def test_parse_date_accepts_iso_and_slash():

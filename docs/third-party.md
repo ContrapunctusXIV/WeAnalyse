@@ -18,7 +18,11 @@
 | --- | --- | --- |
 | Datasette 0.65.7 | 保留 companion SQLite 的兼容表格、行页面与 JSON API；默认 IM 界面由 WeAnalyse 提供 | [Apache-2.0](https://github.com/simonw/datasette/blob/main/LICENSE)；作为本机服务运行，不复制其源码到 WeAnalyse |
 | Uvicorn | 承载阅读器 ASGI wrapper 与 Datasette 应用，绑定回环地址并管理生命周期 | 随 Release 收集上游许可；版本见 `build-info.json` 与 `THIRD_PARTY_NOTICES.txt` |
-| wechatauto-replica 1.3.0.13 | 可选 Windows 微信 4.x 数据库直读 | 完整版精确钉版并单独验收；上游及传递依赖许可见 Release `licenses/` |
+| wechatauto-replica 1.3.0.13 | 可选 Windows 微信 4.x 数据库直读；本地图片/语音/视频定位与解码 | [Apache-2.0](https://github.com/fanyuantaier/wechatauto-replica/blob/main/LICENSE)；仅调用限定 API，上游及传递依赖许可见 Release `licenses/` |
+| FFmpeg / FFprobe | 视频编码验证与按需转码 | [官方许可说明](https://ffmpeg.org/legal.html)；独立进程调用，实际版本、构建配置和源码获取方式须随 Release 记录 |
+| SILK decoder | 本地语音 SILK → WAV | 复用 wechatauto-replica 随附的解码器；备用研究路线为 [silk-v3-decoder](https://github.com/kn007/silk-v3-decoder)（MIT，SILK SDK 另有 BSD 式通知） |
+
+媒体索引、安全边界、格式限制和开源选型详见 **[本地媒体浏览与开源组件](media.md)**。
 
 ### Apache ECharts 6.1.0
 
@@ -69,7 +73,7 @@ Invoke-WebRequest -Uri 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.
 
 ## 自制资源 / 无额外许可
 
-- `src/weanalyse/report/template.html`、`report.css`、`report.js`：本项目原创（GPL-3.0-only，与仓库整体许可一致）。
+- `src/weanalyse/report/template.html`、`report.css`、`report.js`：本项目原创（MITNC-1.0，与当前仓库整体许可一致）；第三方组件和已经发布的历史版本仍分别保留其原有许可。
 - 报告内的日历热力图、词云、年轮图（SVG）均为本项目自写 DOM/SVG，没有引入第三方图表库或图标库。
 - 纸张纹理是内联的 `data:image/svg+xml`（自写 `feTurbulence` 小 SVG），不产生网络请求。
 - 报告不加载任何外部字体、图片、样式表或脚本；`examples/screenshots/` 的 PNG 为本地截图产物，仅用于验收与文档。

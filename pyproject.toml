@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "weanalyse"
-version = "2.1.0"
+version = "2.2.0"
 description = "本地微信聊天数据分析与任意时间段离线报告生成器"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "GPL-3.0-only"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 authors = [{ name = "WeAnalyse contributors" }]
 keywords = ["wechat", "chat-analysis", "offline-report", "privacy", "data-visualization"]
 classifiers = [

@@ -1292,33 +1292,52 @@ def _calendar_html(p: dict) -> str:
     daily = _daily_rows(time)
     if not daily:
         return '<p class="empty-note">暂无逐日数据，无法绘制日历热力图。</p>'
-    truncated = len(daily) > 1830
-    visible = daily[-1830:] if truncated else daily
-    active = sum(1 for row in visible if row["total"] > 0)
-    peak = max(visible, key=lambda row: (row["total"], -int(row["date"].replace("-", ""))))
-    scope = f"最近 {len(visible):,} 天" if truncated else "统计窗口"
-    caption = (
-        f"{scope}（{_date_label(visible[0]['date'], True)} 至 {_date_label(visible[-1]['date'], True)}）"
-        f"有 {_fmt_int(active)} 个活跃日；该时段最多的是 {_date_label(peak['date'], True)}"
-        f"（{_fmt_int(peak['total'])} 条）。"
+    period = _dict(_dict(p.get("meta")).get("period"))
+    start, end = _as_date(period.get("start")), _as_date(period.get("end"))
+    if not start or not end or start > end:
+        start, end = _as_date(daily[0]["date"]), _as_date(daily[-1]["date"])
+    if not start or not end:
+        return '<p class="empty-note">暂无有效逐日数据，无法绘制日历热力图。</p>'
+    start_iso, end_iso = start.isoformat(), end.isoformat()
+    in_range = [row for row in daily if start_iso <= row["date"] <= end_iso]
+    positives = [row for row in in_range if row["total"] > 0]
+    active = len(positives)
+    peak = (
+        max(positives, key=lambda row: (row["total"], -int(row["date"].replace("-", ""))))
+        if positives else None
     )
-    aria = (
-        f"日历热力图，{_date_label(visible[0]['date'], True)} 至 {_date_label(visible[-1]['date'], True)}，"
-        f"共 {_fmt_int(active)} 个活跃日；该时段最多的一天是 {_date_label(peak['date'], True)}，"
-        f"{_fmt_int(peak['total'])} 条。悬停格子可查看当天详情。"
+    range_text = f"{_date_label(start_iso, True)} 至 {_date_label(end_iso, True)}"
+    summary = f"完整统计窗口（{range_text}）有 {_fmt_int(active)} 个活跃日"
+    if peak:
+        summary += f"；全时段最多的是 {_date_label(peak['date'], True)}（{_fmt_int(peak['total'])} 条）"
+    summary += "。"
+    multi_year = start.year != end.year
+    caption = summary + (f"按年切换可查看完整起止范围内的每一天；当前为 {end.year} 年。" if multi_year else "")
+    aria = f"日历热力图：{summary}当前显示 {end.year} 年。悬停格子可查看当天详情。"
+    year_options = "".join(
+        f'<option value="{year}"{" selected" if year == end.year else ""}>{year} 年</option>'
+        for year in range(start.year, end.year + 1)
     )
     return f"""
     <figure class="figure figure--calendar" id="calendar-figure">
       <header class="figure__head">
         <div class="figure__heading">
-          <p class="figure__kicker">A YEAR IN SQUARES</p>
+          <p class="figure__kicker">EVERY DAY IN SQUARES</p>
           <h3 class="figure__title" id="calendar-title">日历热力图</h3>
-          <p class="figure__lede">颜色表示每日消息量；悬停格子可查看当天的发出、收到与总消息数。</p>
+          <p class="figure__lede">颜色表示每日消息量；按年切换可查看完整时间范围，悬停格子可查看当天的发出、收到与总消息数。</p>
         </div>
         <div class="cal-legend" aria-hidden="true">
           <span>少</span><i class="cal-legend__ramp"></i><span>多</span>
         </div>
       </header>
+      <div class="calendar-controls no-print" id="calendar-controls" role="group" aria-label="日历年份切换">
+        <button class="calendar-nav" id="calendar-prev" type="button" aria-label="查看上一年"><span aria-hidden="true">←</span> 上一年</button>
+        <label class="calendar-year-control" for="calendar-year"><span>按年查看</span>
+          <select id="calendar-year" aria-label="选择日历年份">{year_options}</select>
+        </label>
+        <button class="calendar-nav" id="calendar-next" type="button" aria-label="查看下一年">下一年 <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="calendar-view" id="calendar-view" aria-live="polite">{end.year} 年 · {_esc(range_text)}</p>
       <div class="calendar-scroll" id="calendar-scroll">
         <div class="calendar" id="calendar" role="img" aria-label="{_esc(aria)}"></div>
       </div>

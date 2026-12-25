@@ -1,4 +1,4 @@
-WeAnalyse 2.1 - Windows x64 便携版
+WeAnalyse 2.2 - Windows x64 便携版
 ==================================
 
 启动

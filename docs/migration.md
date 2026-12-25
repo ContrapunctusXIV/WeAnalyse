@@ -1,6 +1,6 @@
 # WeAnalyse 1.0 → 2.0 迁移指南
 
-> 版本：2.1.0 · 维护日期：2026-12-24
+> 版本：2.2.0 · 维护日期：2026-12-25
 > 配套：[GOALS.md](./GOALS.md) · [research.md](./research.md) · [architecture.md](./architecture.md) · [data-sources.md](./data-sources.md)
 
 本文给两类人看：
