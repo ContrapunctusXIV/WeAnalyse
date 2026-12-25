@@ -597,19 +597,25 @@ def test_reparse_point_output_is_rejected(
 
     def handler(_kind: str, _downloader: object, _user: str, _local_id: int, options: dict[str, object]) -> Path:
         path = write_output(str(options["save_dir"]), "reparse.jpg", JPEG)
+        if media.os.name != "nt":
+            target = source_root / "reparse-target.jpg"
+            target.write_bytes(JPEG)
+            path.unlink()
+            path.symlink_to(target)
         output.append(path)
         return path
 
     backend.handler = handler
-    real_lstat = media.os.lstat
+    if media.os.name == "nt":
+        real_lstat = media.os.lstat
 
-    def fake_lstat(path: object):
-        value = real_lstat(path)
-        if output and Path(path) == output[0]:  # type: ignore[arg-type]
-            return SimpleNamespace(st_mode=value.st_mode, st_file_attributes=media._REPARSE_POINT)
-        return value
+        def fake_lstat(path: object):
+            value = real_lstat(path)
+            if output and Path(path) == output[0]:  # type: ignore[arg-type]
+                return SimpleNamespace(st_mode=value.st_mode, st_file_attributes=media._REPARSE_POINT)
+            return value
 
-    monkeypatch.setattr(media.os, "lstat", fake_lstat)
+        monkeypatch.setattr(media.os, "lstat", fake_lstat)
     with pytest.raises(MediaUnavailable) as caught:
         MediaResolver(tmp_path / "cache").resolve(make_ref(source_root), "image")
     assert caught.value.code == "unsafe_path"
